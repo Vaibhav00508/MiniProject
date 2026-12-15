@@ -1,0 +1,168 @@
+{
+  "_note": "Local, editable catalog of GENERIC credit card categories (not real bank products). Edit freely; criteria are illustrative.",
+  "cards": [
+    {
+      "id": "secured_starter",
+      "name": "Secured Starter Card",
+      "category": "build_credit",
+      "annual_fee": 0,
+      "apr": 0.26,
+      "rewards": "None; reports to credit bureaus monthly",
+      "security_deposit": true,
+      "min_credit_score": 300,
+      "min_income": 0,
+      "max_utilization": 1.0,
+      "max_dti": 0.6,
+      "min_history_months": 0,
+      "employment": [
+        "salaried",
+        "self_employed",
+        "contract",
+        "unemployed",
+        "student"
+      ],
+      "tags": [
+        "build_credit",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "student_card",
+      "name": "Student Card",
+      "category": "student",
+      "annual_fee": 0,
+      "apr": 0.24,
+      "rewards": "1% cashback on groceries and transit",
+      "security_deposit": false,
+      "min_credit_score": 580,
+      "min_income": 0,
+      "max_utilization": 0.7,
+      "max_dti": 0.45,
+      "min_history_months": 0,
+      "employment": [
+        "student",
+        "contract",
+        "salaried"
+      ],
+      "tags": [
+        "build_credit",
+        "cashback",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "cashback_basic",
+      "name": "No-Fee Cashback Card",
+      "category": "cashback",
+      "annual_fee": 0,
+      "apr": 0.22,
+      "rewards": "1.5% flat cashback",
+      "security_deposit": false,
+      "min_credit_score": 650,
+      "min_income": 20000,
+      "max_utilization": 0.5,
+      "max_dti": 0.43,
+      "min_history_months": 12,
+      "employment": [
+        "salaried",
+        "self_employed",
+        "contract"
+      ],
+      "tags": [
+        "cashback",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "low_interest",
+      "name": "Low-Interest Card",
+      "category": "low_interest",
+      "annual_fee": 0,
+      "apr": 0.14,
+      "rewards": "None; lower ongoing APR",
+      "security_deposit": false,
+      "min_credit_score": 690,
+      "min_income": 30000,
+      "max_utilization": 0.4,
+      "max_dti": 0.36,
+      "min_history_months": 24,
+      "employment": [
+        "salaried",
+        "self_employed",
+        "contract"
+      ],
+      "tags": [
+        "low_interest",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "balance_transfer",
+      "name": "Balance Transfer Card",
+      "category": "balance_transfer",
+      "annual_fee": 0,
+      "apr": 0.2,
+      "rewards": "0% intro APR on transfers for 15 months (3% transfer fee)",
+      "security_deposit": false,
+      "min_credit_score": 680,
+      "min_income": 30000,
+      "max_utilization": 0.6,
+      "max_dti": 0.4,
+      "min_history_months": 24,
+      "employment": [
+        "salaried",
+        "self_employed",
+        "contract"
+      ],
+      "tags": [
+        "low_interest",
+        "debt_reduction"
+      ]
+    },
+    {
+      "id": "travel_rewards",
+      "name": "Travel Rewards Card",
+      "category": "travel",
+      "annual_fee": 95,
+      "apr": 0.23,
+      "rewards": "2x points on travel and dining, no foreign transaction fee",
+      "security_deposit": false,
+      "min_credit_score": 720,
+      "min_income": 50000,
+      "max_utilization": 0.35,
+      "max_dti": 0.36,
+      "min_history_months": 36,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "travel",
+        "rewards"
+      ]
+    },
+    {
+      "id": "premium_rewards",
+      "name": "Premium Rewards Card",
+      "category": "premium",
+      "annual_fee": 450,
+      "apr": 0.24,
+      "rewards": "3x points on travel, lounge access, travel credits",
+      "security_deposit": false,
+      "min_credit_score": 760,
+      "min_income": 100000,
+      "max_utilization": 0.25,
+      "max_dti": 0.3,
+      "min_history_months": 60,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "travel",
+        "rewards",
+        "premium"
+      ]
+    }
+  ]
+}
