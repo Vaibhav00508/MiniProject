@@ -1,5 +1,5 @@
 [server]
-headless = true
+headless = false   # open the browser automatically on start
 port = 8501
 
 [browser]

@@ -65,12 +65,34 @@ Manual setup:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 bash scripts/fix_xgboost_macos.sh          # only if `brew install libomp` isn't available
-cp .env.example .env
+cp .env.example .env                       # then set IR_ADMIN_USERNAME / IR_ADMIN_PASSWORD
 .venv/bin/python scripts/train_models.py
-.venv/bin/streamlit run app.py
+.venv/bin/python scripts/create_user.py --initial
+.venv/bin/python -m streamlit run app.py
 ```
+
+### Sign-in
+
+The app opens on a login page; nothing else (dashboard, models, data) is shown until you sign in.
+
+- **Initial account:** created on first start (or by `scripts/create_user.py --initial`) from `IR_ADMIN_USERNAME` / `IR_ADMIN_PASSWORD` in `.env`, only if that username does not exist yet. An existing account is never reset. After the first sign-in you may remove `IR_ADMIN_PASSWORD` from `.env`; the account stays in the database.
+- **Change password:** sidebar → *Account settings* (current password required; other sessions are signed out).
+- **Forgotten password:** run `.venv/bin/python scripts/create_user.py --reset <username>` on this computer. There is no email recovery.
+- **More users:** `.venv/bin/python scripts/create_user.py`.
+
+How it works (`intellirecourse/auth.py`):
+
+| | |
+|---|---|
+| Storage | `users`, `login_attempts` and `auth_sessions` tables in the existing SQLite database (`data/intellirecourse.db`) |
+| Passwords | bcrypt, cost 12; policy: 10-72 bytes, three of lowercase/uppercase/digits/symbols, must not contain the username |
+| Sessions | random 256-bit token kept only in server memory (Streamlit session); the database stores its SHA-256 hash; 30 min idle and 8 h absolute expiry; logout and password changes revoke sessions |
+| Brute force | 5 failures within 15 min lock that username for 15 min; unknown usernames get the same message, the same timing and the same lockout |
+| Settings | `IR_SESSION_IDLE_MINUTES`, `IR_SESSION_MAX_HOURS`, `IR_LOGIN_MAX_FAILED`, `IR_LOGIN_WINDOW_MINUTES`, `IR_LOGIN_LOCKOUT_MINUTES` |
+
+Reloading the browser tab starts a new Streamlit session, so you sign in again. Sessions are not stored in cookies, which keeps the token out of the browser.
 
 ### Local LLM (optional)
 

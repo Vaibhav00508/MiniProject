@@ -11,7 +11,7 @@ import json
 import pandas as pd
 import streamlit as st
 
-from intellirecourse import config, services
+from intellirecourse import auth, config, services
 from intellirecourse import ui_charts as charts
 from intellirecourse.credit.card_recourse import card_action_plan
 from intellirecourse.credit.catalog import PRIORITIES, load_catalog, recommend, save_catalog
@@ -71,6 +71,71 @@ h3 { font-size: 1.05rem !important; font-weight: 600 !important; }
 </style>""", unsafe_allow_html=True)
 
 
+# ---------------------------------------------------------------- authentication gate
+# Nothing below this block runs (no sidebar, no models, no data) until the session holds a valid login.
+LOGO = ('<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#1d4ed8" stroke-width="1.8" '
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M8 12l3 3 5-6"/></svg>')
+ss = st.session_state
+
+
+def do_logout(expired: bool = False):
+    auth.logout(ss.get("auth_token"))
+    ss.clear()  # drop the token and every piece of the previous user's working state
+    if expired:
+        ss["auth_notice"] = "Your session has expired. Sign in again."
+
+
+def login_page():
+    st.markdown("""<style>
+    [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display:none; }
+    .block-container { max-width: 440px; padding-top: 9vh; }
+    .ir-brand { display:flex; align-items:center; gap:.55rem; font-weight:650; font-size:1.15rem; color:#111827; }
+    .ir-login-h { font-size:1.55rem; font-weight:650; margin:1.4rem 0 .15rem; color:#111827; }
+    .ir-login-sub { color:#6b7280; margin-bottom:1.1rem; }
+    </style>""", unsafe_allow_html=True)
+    st.markdown(f'<div class="ir-brand">{LOGO}<span>IntelliRecourse</span></div>'
+                '<div class="ir-login-h">Welcome back</div>'
+                '<div class="ir-login-sub">Sign in to continue to your workspace.</div>', unsafe_allow_html=True)
+    notice = ss.pop("auth_notice", None)
+    if notice:
+        st.info(notice)
+    with st.form("login_form", border=True):
+        username = st.text_input("Username", max_chars=64, autocomplete="username", placeholder="Username")
+        password = st.text_input("Password", type="password", max_chars=128, autocomplete="current-password",
+                                 placeholder="Password", help="Use the eye icon in the field to show or hide the password.")
+        submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
+    if submitted:
+        with st.spinner("Signing in..."):
+            result = auth.authenticate(username, password)
+        del password
+        if result.ok:
+            for k in list(ss.keys()):  # start the signed-in session from a clean state (prevents state fixation)
+                del ss[k]
+            ss["auth_token"] = result.token
+            st.rerun()
+        elif result.locked_seconds:
+            st.error(result.error)
+        elif result.error == auth.GENERIC_ERROR:
+            st.error(result.error)
+        else:
+            st.warning(result.error)
+    if auth.count_users() == 0:
+        st.caption("No account exists yet. Set IR_ADMIN_USERNAME and IR_ADMIN_PASSWORD in .env and restart, "
+                   "or run `python scripts/create_user.py`.")
+    st.markdown('<div class="ir-note" style="margin-top:1.5rem">Local account · data stays on this computer.</div>',
+                unsafe_allow_html=True)
+
+
+auth.init_db()
+auth.ensure_initial_admin()  # creates the configured account once; never resets an existing one
+current_user = auth.validate_session(ss.get("auth_token"))
+if current_user is None:
+    if ss.get("auth_token"):  # had a session that is now expired or revoked
+        do_logout(expired=True)
+    login_page()
+    st.stop()
+
+
 def badge(text: str, kind: str) -> str:
     return f'<span class="ir-badge ir-{kind}">{text}</span>'
 
@@ -104,7 +169,7 @@ def ollama_status():
 PAGES = ["Dashboard", "Financial Services", "Applicant Assessment", "Recourse Recommendations", "What-if Simulator",
          "Reports & History"]
 TECH = "Model & Data"
-ss = st.session_state
+ACCOUNT = "Account"
 ss.setdefault("page", "Dashboard")
 ss.setdefault("service", "personal_loan")
 ss.setdefault("model_version", 0)
@@ -176,6 +241,11 @@ with st.sidebar:
 
     st.button("Model & data (technical)", key="nav_tech", on_click=go, args=(TECH,),
               type="primary" if ss.page == TECH else "secondary", width="stretch")
+    st.divider()
+    st.caption(f"Signed in as **{current_user.username}**")
+    st.button("Account settings", key="nav_account", on_click=go, args=(ACCOUNT,),
+              type="primary" if ss.page == ACCOUNT else "secondary", width="stretch")
+    st.button("Log out", key="logout", on_click=do_logout, width="stretch")
     st.caption("Model estimates, not lending decisions. Data stays on this computer.")
 
 
@@ -204,7 +274,8 @@ def set_profile(profile: dict, commit: bool = True):
 def load_example(kind: str):
     X = bundle["train_sample"]
     p = predict_mod.predict_proba(bundle, X)
-    pool = X[p < 0.35] if kind == "declined" else X[p > 0.7]
+    t = predict_mod.decision_threshold(bundle)
+    pool = X[p < t - 0.15] if kind == "declined" else X[p > t + (1 - t) * 0.4]
     set_profile((pool if len(pool) else X).sample(1).iloc[0].to_dict())
 
 
@@ -797,6 +868,30 @@ elif page == "Reports & History":
         c1, c2 = st.columns([4, 1])
         c1.markdown(f"{r['created']} · {r['name']}")
         c2.download_button("Download", r["path"].read_bytes(), r["name"], "text/html", key=f"rep_{r['name']}", width="stretch")
+
+elif page == ACCOUNT:
+    st.title("Account settings")
+    with st.container(border=True):
+        st.markdown(f"**Username:** {current_user.username}")
+        st.caption(f"Account created {current_user.created_at} · last sign-in {current_user.last_login_at or '-'}")
+    with st.container(border=True):
+        st.subheader("Change password")
+        with st.form("change_password", clear_on_submit=True, border=False):
+            cur_pw = st.text_input("Current password", type="password", autocomplete="current-password")
+            new_pw = st.text_input("New password", type="password", autocomplete="new-password",
+                                   help=f"At least {auth.MIN_PASSWORD_LEN} characters, three of: lowercase, uppercase, "
+                                        "digits, symbols. Must not contain your username.")
+            new_pw2 = st.text_input("Confirm new password", type="password", autocomplete="new-password")
+            change = st.form_submit_button("Update password", type="primary")
+        if change:
+            with st.spinner("Updating..."):
+                err = auth.change_password(current_user.id, cur_pw, new_pw, new_pw2, keep_token=ss.get("auth_token"))
+            del cur_pw, new_pw, new_pw2
+            if err:
+                st.error(err)
+            else:
+                st.success("Password updated. Other signed-in sessions have been signed out.")
+    st.button("Log out", key="logout_account", on_click=do_logout)
 
 elif page == TECH:
     st.title("Model & data")
