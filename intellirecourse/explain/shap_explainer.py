@@ -55,8 +55,7 @@ class ShapExplainer:
         name = bundle["model_name"]
         try:
             if name in ("xgboost", "random_forest", "hist_gradient_boosting"):
-                self.explainer = shap.TreeExplainer(self.model, data=self.background if name == "random_forest" else None,
-                                                    model_output="probability" if name == "random_forest" else "raw")
+                self.explainer = shap.TreeExplainer(self.model)
                 self.kind = "tree"
                 self.units = "probability" if name == "random_forest" else "log-odds"
             elif name == "logistic_regression":

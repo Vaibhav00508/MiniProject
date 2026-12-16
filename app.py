@@ -23,7 +23,7 @@ from intellirecourse.explain.shap_explainer import ShapExplainer
 from intellirecourse.llm import ollama_client
 from intellirecourse.models import predict as predict_mod
 from intellirecourse.models.train import train_mode
-from intellirecourse.recourse.actions import checklist, compare, fmt_value
+from intellirecourse.recourse.actions import checklist, compare, fmt_value, lower_label
 from intellirecourse.recourse.constraints import check, permitted_ranges
 from intellirecourse.recourse.counterfactuals import generate_counterfactuals
 from intellirecourse.recourse.ranking import CRITERIA, RankWeights, rank
@@ -44,29 +44,47 @@ ICONS = {  # simple 24px line icons
 
 st.markdown("""
 <style>
-:root { --accent:#1d4ed8; --ink:#111827; --muted:#6b7280; --line:#e5e7eb; }
-html, body, [class*="css"] { font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.block-container { padding-top: 2rem; max-width: 1200px; }
-h1 { font-size: 1.6rem !important; font-weight: 650 !important; letter-spacing: -0.01em; }
-h2 { font-size: 1.25rem !important; font-weight: 600 !important; }
-h3 { font-size: 1.05rem !important; font-weight: 600 !important; }
-[data-testid="stVerticalBlockBorderWrapper"] { background: #fff; border-radius: 10px; }
-[data-testid="stSidebar"] { border-right: 1px solid var(--line); }
-[data-testid="stSidebar"] .stButton button { justify-content: flex-start; border: none; background: transparent; min-height: 2.2rem; padding: .3rem .75rem; }
+:root { --accent:#1e3a8a; --accent-hi:#1d4ed8; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --bg:#f4f7fb; }
+html, body, [class*="css"] { font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+.block-container { padding-top: 1.75rem; padding-bottom: 2.5rem; max-width: 1180px; }
+h1 { font-size: 1.55rem !important; font-weight: 650 !important; letter-spacing: -0.015em; color: var(--ink); }
+h2 { font-size: 1.18rem !important; font-weight: 600 !important; color: var(--ink); }
+h3 { font-size: 1.02rem !important; font-weight: 600 !important; color: var(--ink); }
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #ffffff;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+[data-testid="stSidebar"] { background: #f8fafc; border-right: 1px solid var(--line); }
+[data-testid="stSidebar"] .stButton button { justify-content: flex-start; border: none; background: transparent; min-height: 2.15rem; padding: .3rem .75rem; color: #334155; }
+[data-testid="stSidebar"] .stButton button:hover { background: #eff6ff; color: var(--accent); }
 [data-testid="stSidebar"] .stButton button > div { justify-content: flex-start; width: 100%; }
-[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.stButton) { margin-bottom: -0.65rem; }
-[data-testid="stSidebar"] .stButton button[kind="primary"] { background: #e8eefc; color: var(--accent); }
-.stButton button, .stDownloadButton button { border-radius: 8px; font-weight: 500; }
-.ir-sub { color: var(--muted); margin-top: -0.6rem; margin-bottom: 1rem; }
-.ir-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
-.ir-real { background:#e8eefc; color:#1d4ed8; } .ir-demo { background:#fef3c7; color:#92400e; }
-.ir-off { background:#f3f4f6; color:#6b7280; }
-.ir-pos { background:#e7f6ec; color:#166534; } .ir-neg { background:#fdecea; color:#b42318; }
-.ir-icon svg { width:28px; height:28px; stroke:var(--accent); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
-.ir-card-title { font-weight:600; font-size:1.02rem; margin:.35rem 0 .2rem; }
-.ir-card-desc { color:var(--muted); font-size:.9rem; min-height:2.6rem; }
-.ir-big { font-size:2.1rem; font-weight:650; line-height:1.1; }
-.ir-note { color:var(--muted); font-size:.82rem; }
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.stButton) { margin-bottom: -0.6rem; }
+.stButton button, .stDownloadButton button { border-radius: 6px; font-weight: 500; }
+.stButton button[kind="primary"] { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.stButton button[kind="primary"]:hover { background: var(--accent-hi); border-color: var(--accent-hi); color: #ffffff; }
+[data-testid="stSidebar"] .stButton button[kind="primary"] { background: #e8eefc !important; border-color: transparent !important; color: var(--accent) !important; font-weight: 600; }
+.ir-sub { color: var(--muted); margin-top: -0.55rem; margin-bottom: .9rem; font-size: .95rem; }
+.ir-badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; letter-spacing:0.01em; }
+.ir-real { background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+.ir-demo { background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+.ir-off { background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0; }
+.ir-limit { background:#f8fafc; color:#334155; border:1px solid #cbd5e1; font-variant-numeric: tabular-nums; }
+.ir-pos { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+.ir-neg { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; }
+.ir-icon svg { width:26px; height:26px; stroke:var(--accent); fill:none; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+.ir-card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:.3rem; }
+.ir-card-title { font-weight:600; font-size:1.0rem; color:var(--ink); margin:.2rem 0 .25rem; }
+.ir-card-desc { color:var(--muted); font-size:.875rem; line-height:1.45; min-height:2.7rem; margin-bottom:.5rem; }
+.ir-big { font-size:2.0rem; font-weight:650; line-height:1.1; font-variant-numeric: tabular-nums; color:var(--ink); }
+.ir-note { color:var(--muted); font-size:.81rem; }
+.ir-brand-side { display:flex; align-items:center; gap:.55rem; margin-bottom:.1rem; }
+.ir-brand-title { font-weight:700; font-size:1.08rem; color:var(--ink); letter-spacing:-0.01em; }
+.ir-steps { display:grid; grid-template-columns:repeat(4, 1fr); gap:.5rem; margin:.15rem 0 1rem; }
+.ir-step { background:#fff; border:1px solid var(--line); border-radius:6px; padding:.42rem .65rem; font-size:.78rem; color:var(--muted); font-weight:500; }
+.ir-step-active { border-color:var(--accent); background:#eff6ff; color:var(--accent); font-weight:600; }
+.ir-step-done { border-color:#cbd5e1; color:#0f172a; }
 [data-testid="stHeaderActionElements"] { display:none; }
 </style>""", unsafe_allow_html=True)
 
@@ -88,21 +106,21 @@ def do_logout(expired: bool = False):
 def login_page():
     st.markdown("""<style>
     [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display:none; }
-    .block-container { max-width: 440px; padding-top: 9vh; }
-    .ir-brand { display:flex; align-items:center; gap:.55rem; font-weight:650; font-size:1.15rem; color:#111827; }
-    .ir-login-h { font-size:1.55rem; font-weight:650; margin:1.4rem 0 .15rem; color:#111827; }
-    .ir-login-sub { color:#6b7280; margin-bottom:1.1rem; }
+    .block-container { max-width: 430px; padding-top: 10vh; }
+    .ir-brand { display:flex; align-items:center; gap:.6rem; font-weight:650; font-size:1.15rem; color:#0f172a; }
+    .ir-login-h { font-size:1.45rem; font-weight:650; margin:1.25rem 0 .15rem; color:#0f172a; letter-spacing:-0.01em; }
+    .ir-login-sub { color:#475569; margin-bottom:1.15rem; font-size:.92rem; }
     </style>""", unsafe_allow_html=True)
     st.markdown(f'<div class="ir-brand">{LOGO}<span>IntelliRecourse</span></div>'
                 '<div class="ir-login-h">Welcome back</div>'
-                '<div class="ir-login-sub">Sign in to continue to your workspace.</div>', unsafe_allow_html=True)
+                '<div class="ir-login-sub">Sign in to access the Decision Support workspace · INR (₹)</div>', unsafe_allow_html=True)
     notice = ss.pop("auth_notice", None)
     if notice:
         st.info(notice)
     with st.form("login_form", border=True):
-        username = st.text_input("Username", max_chars=64, autocomplete="username", placeholder="Username")
+        username = st.text_input("Username", max_chars=64, autocomplete="username", placeholder="Enter your username")
         password = st.text_input("Password", type="password", max_chars=128, autocomplete="current-password",
-                                 placeholder="Password", help="Use the eye icon in the field to show or hide the password.")
+                                 placeholder="Enter your password", help="Use the eye icon in the field to show or hide the password.")
         submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
     if submitted:
         with st.spinner("Signing in..."):
@@ -122,7 +140,7 @@ def login_page():
     if auth.count_users() == 0:
         st.caption("No account exists yet. Set IR_ADMIN_USERNAME and IR_ADMIN_PASSWORD in .env and restart, "
                    "or run `python scripts/create_user.py`.")
-    st.markdown('<div class="ir-note" style="margin-top:1.5rem">Local account · data stays on this computer.</div>',
+    st.markdown('<div class="ir-note" style="margin-top:1.25rem">Local workspace · authenticated session · data remains on this computer.</div>',
                 unsafe_allow_html=True)
 
 
@@ -141,6 +159,14 @@ def badge(text: str, kind: str) -> str:
 
 
 STATUS_BADGE = {"real": ("Real dataset", "real"), "demo": ("Demo data", "demo"), "unavailable": ("Unavailable", "off")}
+LIMIT_LABELS = {
+    "personal_loan": "₹1L – ₹15L",
+    "home_loan": "₹5L – ₹1Cr",
+    "vehicle_loan": "₹10k – ₹40L",
+    "business_loan": "₹3L – ₹2Cr",
+    "credit_card": "₹15k – ₹8L",
+    "insurance": "₹2L – ₹2Cr cover",
+}
 
 
 # ---------------------------------------------------------------- cached resources
@@ -188,12 +214,24 @@ schema = get_schema(mode) if mode else None
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.markdown("### IntelliRecourse")
-    st.caption("Financial eligibility and recourse")
+    st.markdown(f'<div class="ir-brand-side">{LOGO}<span class="ir-brand-title">IntelliRecourse</span></div>',
+                unsafe_allow_html=True)
+    st.caption("India Decision Support · INR (₹)")
     for p in PAGES:
         st.button(p, key=f"nav_{p}", on_click=go, args=(p,), type="primary" if ss.page == p else "secondary", width="stretch")
     st.divider()
-    st.caption(f"Current service: **{service.name}**")
+    svc_ids = [s.id for s in services.SERVICES]
+    svc_names = {s.id: s.name for s in services.SERVICES}
+    picked_svc = st.selectbox("Current service", svc_ids, index=svc_ids.index(ss.service),
+                              format_func=lambda sid: f"{svc_names[sid]} ({LIMIT_LABELS.get(sid, '')})",
+                              key="sidebar_service_select")
+    if picked_svc != ss.service:
+        ss.service = picked_svc
+        st.rerun()
+    service = services.get(ss.service)
+    status = services.status(service)
+    mode = service.mode if status != "unavailable" else None
+    schema = get_schema(mode) if mode else None
 
     with st.expander("Advanced settings"):
         dice_method = st.selectbox("Recommendation search method", ["genetic", "random"],
@@ -312,9 +350,23 @@ def service_header(title: str):
     if not mode:
         return
     label, kind = STATUS_BADGE[status]
-    st.markdown(f'<div class="ir-sub">{service.name} &nbsp;{badge(label, kind)}</div>', unsafe_allow_html=True)
+    lim_tag = LIMIT_LABELS.get(service.id, "")
+    lim_html = f"&nbsp;{badge(lim_tag, 'limit')}" if lim_tag else ""
+    st.markdown(f'<div class="ir-sub">{service.name} &nbsp;{badge(label, kind)}{lim_html}</div>', unsafe_allow_html=True)
+    if ss.page in ("Applicant Assessment", "Recourse Recommendations", "What-if Simulator", "Reports & History"):
+        flow = [
+            ("Applicant Assessment", "1. Profile & Score", pred is not None),
+            ("Recourse Recommendations", "2. Action Plans", bool(ss.get(rec_key))),
+            ("What-if Simulator", "3. What-if Simulator", False),
+            ("Reports & History", "4. Reports & History", False),
+        ]
+        cells = []
+        for pname, lbl, done in flow:
+            cls = "ir-step ir-step-active" if ss.page == pname else ("ir-step ir-step-done" if done else "ir-step")
+            cells.append(f'<div class="{cls}">{lbl}</div>')
+        st.markdown('<div class="ir-steps">' + "".join(cells) + "</div>", unsafe_allow_html=True)
     if status == "demo":
-        st.info("This service uses a demo model trained on synthetic data. Results illustrate the method only.")
+        st.info("This service uses a demo model trained on India-calibrated synthetic INR data.")
 
 
 def require_assessment() -> bool:
@@ -365,8 +417,12 @@ def best_option_facts():
 def service_card(s, compact: bool = False):
     stt = services.status(s)
     label, kind = STATUS_BADGE[stt]
+    lim_tag = LIMIT_LABELS.get(s.id, "")
+    lim_html = badge(lim_tag, "limit") if lim_tag else ""
+    is_cur = s.id == ss.service
     with st.container(border=True):
-        st.markdown(f'<div class="ir-icon"><svg viewBox="0 0 24 24">{ICONS[s.icon]}</svg></div>'
+        st.markdown(f'<div class="ir-card-top"><div class="ir-icon"><svg viewBox="0 0 24 24">{ICONS[s.icon]}</svg></div>'
+                    f'<div>{lim_html}</div></div>'
                     f'<div class="ir-card-title">{s.name} &nbsp;{badge(label, kind)}</div>'
                     + ("" if compact else f'<div class="ir-card-desc">{s.description}</div>'), unsafe_allow_html=True)
         if stt == "unavailable":
@@ -375,7 +431,7 @@ def service_card(s, compact: bool = False):
             st.button("Not available", key=f"start_{s.id}_{compact}", disabled=True, width="stretch")
         else:
             st.button("Start assessment", key=f"start_{s.id}_{compact}", on_click=go, args=("Applicant Assessment", s.id),
-                      type="secondary" if compact else "primary", width="stretch")
+                      type="primary" if is_cur and not compact else "secondary", width="stretch")
 
 
 def number_widget(f, key=None, container=st, value=None):
@@ -387,7 +443,8 @@ def number_widget(f, key=None, container=st, value=None):
     if f.integer:
         return container.number_input(label, int(f.min), int(f.max), step=1, help=f.help or None, **kw)
     step = 1000.0 if f.unit == "currency" and f.max >= 1e6 else (100.0 if f.unit == "currency" else 0.5)
-    return container.number_input(label, float(f.min), float(f.max), step=step, help=f.help or None, **kw)
+    fmt = "%.0f" if f.unit == "currency" else "%.2f"
+    return container.number_input(label, float(f.min), float(f.max), step=step, format=fmt, help=f.help or None, **kw)
 
 
 def factor_lists(df: pd.DataFrame, n: int = 3):
@@ -447,7 +504,7 @@ if page == "Dashboard":
             names = {s.mode: s.name for s in services.SERVICES if s.mode}
             st.dataframe(pd.DataFrame({"Date": hist["created_at"], "Service": hist["mode"].map(lambda m: names.get(m, m)),
                                        "Label": hist["label"], "Estimate": (hist["probability"] * 100).round(1).astype(str) + "%"}),
-                         hide_index=True)
+                         hide_index=True, width="stretch")
     with right:
         st.subheader("Previous reports")
         if not reports:
@@ -501,9 +558,9 @@ elif page == "Applicant Assessment":
             ss.pop(rec_key, None)
             ss.pop(f"{mode}_explanation", None)
             st.rerun()
-        fixed = [schema.get(n).label.lower() for n in schema.immutable]
+        fixed = [lower_label(schema.get(n).label) for n in schema.immutable]
         if fixed and len(fixed) > len(schema.actionable):
-            can = ", ".join(schema.get(n).label.lower() for n in schema.actionable)
+            can = ", ".join(lower_label(schema.get(n).label) for n in schema.actionable)
             st.caption(f"Only {can} can be suggested as changes; the other factors are used for the estimate but stay fixed.")
         elif fixed:
             st.caption(f"Fixed factors ({', '.join(fixed)}) are used for the estimate but never suggested as changes.")
@@ -518,7 +575,7 @@ elif page == "Applicant Assessment":
                 st.markdown(f"**{schema.metric_label}**")
                 st.markdown(f'<div class="ir-big">{pred.probability * 100:.1f}%</div>', unsafe_allow_html=True)
                 st.plotly_chart(charts.probability_bar(pred.probability, pred.threshold, schema.metric_label),
-                                config={"displayModeBar": False})
+                                width="stretch", config={"displayModeBar": False})
                 outcome = schema.positive_label if pred.approved else schema.negative_label
                 st.markdown(badge(outcome, "pos" if pred.approved else "neg"), unsafe_allow_html=True)
                 for msg in pred.issues:
@@ -527,8 +584,8 @@ elif page == "Applicant Assessment":
                     pos, neg = factor_lists(shap_df)
                     lead = neg.iloc[0]["label"] if (not pred.approved and len(neg)) else (pos.iloc[0]["label"] if len(pos) else None)
                     if lead:
-                        st.write(f"The factor with the largest influence on this estimate is **{lead.lower()}**.")
-                st.caption("Model estimate only. It is not a decision by any lender or insurer.")
+                        st.write(f"Primary factor influencing this estimate: **{lower_label(lead)}**.")
+                st.caption("Model estimate only. Not a lending or underwriting decision.")
 
             if shap_df is not None:
                 with st.container(border=True):
@@ -546,7 +603,7 @@ elif page == "Applicant Assessment":
                     if neg.empty:
                         b.caption("None")
                     with st.expander("Technical explanation"):
-                        st.plotly_chart(charts.shap_bar(loc["contributions"], loc["units"]))
+                        st.plotly_chart(charts.shap_bar(loc["contributions"], loc["units"]), width="stretch")
                         st.caption(f"SHAP {loc['method']} explainer on the `{pred.model_name}` model · values in {loc['units']} · "
                                    "one-hot columns summed per factor.")
             elif loc and not loc.get("available"):
@@ -604,7 +661,7 @@ elif page == "Recourse Recommendations":
                          "Realistic range (6-18 months)": "—" if rng_ is None else (
                              ", ".join(v.replace("_", " ") for v in rng_) if f.kind == "categorical"
                              else f"{fmt_value(f, rng_[0])} → {fmt_value(f, rng_[1])}")})
-        st.dataframe(pd.DataFrame(rows), hide_index=True)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     if st.button("Find recommendations", type="primary", disabled=not vary):
         with st.spinner("Searching for realistic changes and checking each one..."):
             try:
@@ -630,23 +687,22 @@ elif page == "Recourse Recommendations":
                 "Rank": ranked["rank"],
                 "Suggested changes": ranked.apply(change_summary, axis=1).str.replace("_", " "),
                 "Estimate after": (ranked["probability"] * 100).round(1),
-                "Impact (pts)": ((ranked["probability"] - pred.probability) * 100).round(1),
-                "Feasibility": "Within realistic limits",
+                "Impact": ((ranked["probability"] - pred.probability) * 100).round(1),
                 "Effort": ranked["cost"].round(2),
                 "Reliability": (ranked["robustness"] * 100).round(0),
-                "Rough time": months,
+                "Est. time": months,
             })
-            st.dataframe(table, hide_index=True, column_config={
+            st.dataframe(table, hide_index=True, width="stretch", column_config={
+                "Rank": st.column_config.NumberColumn(width="small"),
                 "Estimate after": st.column_config.NumberColumn(format="%.1f%%", help=f"Model {schema.metric_label.lower()} after all changes in the plan."),
-                "Impact (pts)": st.column_config.NumberColumn(format="%+.1f", help="Change in the model estimate, in percentage points."),
-                "Feasibility": st.column_config.TextColumn(help="Every option passed the feasibility engine: fixed factors unchanged, allowed direction, realistic range."),
+                "Impact": st.column_config.NumberColumn(format="%+.1f pts", help="Change in the model estimate, in percentage points."),
                 "Effort": st.column_config.NumberColumn(help="Relative effort score (lower is easier). Not a money amount."),
                 "Reliability": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d%%",
                                                                help="Share of slight shortfalls that still keep the outcome."),
-                "Rough time": st.column_config.TextColumn(help="Rule-of-thumb horizon where one exists. Not a verified timeline."),
+                "Est. time": st.column_config.TextColumn(help="Rule-of-thumb horizon where one exists. Not a verified timeline."),
             })
-            st.caption("Ordered by your ranking weights (Advanced settings): " +
-                       ", ".join(f"{tips[k][0].lower()} {v:.0f}%" for k, v in weights.as_percent().items() if v) +
+            st.caption("All listed plans satisfy feasibility constraints (fixed factors unchanged, allowed direction, realistic range). "
+                       "Ordered by: " + ", ".join(f"{tips[k][0].lower()} {v:.0f}%" for k, v in weights.as_percent().items() if v) +
                        f" · {res['rejected_infeasible']} candidate(s) removed as infeasible.")
             pick = st.selectbox("Plan details", ranked["rank"].tolist(), format_func=lambda r: f"Option {r}")
             row = ranked[ranked["rank"] == pick].iloc[0]
@@ -657,7 +713,8 @@ elif page == "Recourse Recommendations":
                     st.markdown("**Changes in this plan**")
                     cmp = compare(schema, applicant, cf)
                     st.dataframe(cmp[cmp["changed"]][["label", "before", "after"]]
-                                 .rename(columns={"label": "Factor", "before": "Current", "after": "Recommended"}), hide_index=True)
+                                 .rename(columns={"label": "Factor", "before": "Current", "after": "Recommended"}),
+                                 hide_index=True, width="stretch")
                     st.markdown("**Checklist**")
                     for i, item in enumerate(checklist(schema, applicant, cf)):
                         m = f" · about {item['est_months']} months (rough)" if item["est_months"] else ""
@@ -667,7 +724,7 @@ elif page == "Recourse Recommendations":
                     st.metric(f"{schema.metric_label} after changes", f"{row['probability'] * 100:.1f}%",
                               f"{(row['probability'] - pred.probability) * 100:+.1f} pts")
                     if any(schema.get(n).kind == "numeric" for n in row["changed"]):
-                        st.plotly_chart(charts.before_after(cmp, applicant, cf, schema))
+                        st.plotly_chart(charts.before_after(cmp, applicant, cf, schema), width="stretch")
             st.download_button("Download recommendations (CSV)", ranked.drop(columns=["changed"]).to_csv(index=False).encode(),
                                f"{mode}_recommendations.csv", "text/csv")
             with st.expander("Technical details"):
@@ -682,14 +739,14 @@ elif page == "Recourse Recommendations":
         with st.container(border=True):
             g1, g2, g3 = st.columns(3)
             g1.plotly_chart(charts.metric_gauge(applicant["credit_utilization"] * 100, "Credit utilisation",
-                                                [(10, "#e8eefc"), (30, "#dbe4fb"), (50, "#fef3c7"), (100, "#fdecea")]))
+                                                [(10, "#e8eefc"), (30, "#dbe4fb"), (50, "#fef3c7"), (100, "#fdecea")]), width="stretch")
             g2.plotly_chart(charts.metric_gauge(min((dti or 0) * 100, 100), "Debt-to-income",
-                                                [(20, "#e8eefc"), (36, "#dbe4fb"), (43, "#fef3c7"), (100, "#fdecea")]))
-            g3.plotly_chart(charts.metric_gauge(r["score"], "Readiness score", [(50, "#fdecea"), (65, "#fef3c7"), (80, "#dbe4fb"), (100, "#e8eefc")], suffix=""))
+                                                [(20, "#e8eefc"), (36, "#dbe4fb"), (43, "#fef3c7"), (100, "#fdecea")]), width="stretch")
+            g3.plotly_chart(charts.metric_gauge(r["score"], "Readiness score", [(50, "#fdecea"), (65, "#fef3c7"), (80, "#dbe4fb"), (100, "#e8eefc")], suffix=""), width="stretch")
         with st.expander("Paydown calculator"):
             p1, p2, p3 = st.columns(3)
-            bal = p1.number_input(f"Total card balance ({config.CURRENCY})", 0.0, 1e7, 0.0, 100.0)
-            lim_ = p2.number_input(f"Total card limit ({config.CURRENCY})", 0.0, 1e7, 0.0, 100.0)
+            bal = p1.number_input(f"Total card balance ({config.CURRENCY})", 0.0, 1e7, 0.0, 100.0, format="%.0f")
+            lim_ = p2.number_input(f"Total card limit ({config.CURRENCY})", 0.0, 1e7, 0.0, 100.0, format="%.0f")
             tgt = p3.slider("Target utilisation", 0.05, 0.5, 0.3, 0.05)
             u = utilization(bal, lim_)
             if u is not None:
@@ -697,12 +754,13 @@ elif page == "Recourse Recommendations":
                          f"**{config.CURRENCY}{paydown_to_target(bal, lim_, tgt):,.0f}**.")
         with st.expander("Readiness score and credit limit"):
             c1, c2 = st.columns([1.3, 1])
-            c1.plotly_chart(charts.readiness(r["factors"], r["score"]))
-            c2.dataframe(r["factors"][["label", "weight", "points", "detail"]].rename(columns={"label": "Factor"}), hide_index=True)
+            c1.plotly_chart(charts.readiness(r["factors"], r["score"]), width="stretch")
+            c2.dataframe(r["factors"][["label", "weight", "points", "detail"]].rename(columns={"label": "Factor"}),
+                         hide_index=True, width="stretch")
             c2.caption(f"Transparent rule set, grade {r['grade']}. Not a bureau score.")
             lim = estimate_limit(applicant, bundle)
             l1, l2 = st.columns([1.2, 1])
-            l1.plotly_chart(charts.limit_compare(lim["requested"], lim["baseline"]["limit"], lim["model"], config.CURRENCY))
+            l1.plotly_chart(charts.limit_compare(lim["requested"], lim["baseline"]["limit"], lim["model"], config.CURRENCY), width="stretch")
             l2.metric("Requested limit", f"{config.CURRENCY}{lim['requested']:,.0f}", lim["status"], delta_color="off")
             if lim["model"]:
                 m = lim["model"]
@@ -721,7 +779,7 @@ elif page == "Recourse Recommendations":
                 show = recs.copy()
                 show["apr"] = (show["apr"] * 100).round(1).astype(str) + "%"
                 show["annual_fee"] = show["annual_fee"].map(lambda v: f"{config.CURRENCY}{v:,.0f}")
-                st.dataframe(show.drop(columns=["id"]), hide_index=True,
+                st.dataframe(show.drop(columns=["id"]), hide_index=True, width="stretch",
                              column_config={"meets_criteria": st.column_config.CheckboxColumn("Meets criteria"),
                                             "fit_score": st.column_config.ProgressColumn("Fit", min_value=0, max_value=100)})
                 if st.toggle("Edit catalog"):
@@ -767,7 +825,8 @@ elif page == "What-if Simulator":
     with a.container(border=True):
         st.markdown(f"**Simulated {schema.metric_label.lower()}**")
         st.markdown(f'<div class="ir-big">{sp.probability * 100:.1f}%</div>', unsafe_allow_html=True)
-        st.plotly_chart(charts.probability_bar(sp.probability, sp.threshold, schema.metric_label), config={"displayModeBar": False})
+        st.plotly_chart(charts.probability_bar(sp.probability, sp.threshold, schema.metric_label),
+                        width="stretch", config={"displayModeBar": False})
         st.markdown(badge(schema.positive_label if sp.approved else schema.negative_label, "pos" if sp.approved else "neg")
                     + f' &nbsp;<span class="ir-note">{(sp.probability - pred.probability) * 100:+.1f} pts vs current</span>',
                     unsafe_allow_html=True)
@@ -833,7 +892,7 @@ elif page == "Reports & History":
             st.dataframe(pd.DataFrame({"#": h["id"], "Date": h["created_at"], "Service": h["mode"].map(lambda m: names.get(m, m)),
                                        "Label": h["label"], "Estimate": (h["probability"] * 100).round(1).astype(str) + "%",
                                        "Data": h["is_synthetic"].map({1: "demo", 0: "real"}),
-                                       "Top recommendation": h["best_option_json"].map(_top)}), hide_index=True)
+                                       "Top recommendation": h["best_option_json"].map(_top)}), hide_index=True, width="stretch")
             hc1, hc2, hc3 = st.columns([1, 1, 1])
             pick = hc1.selectbox("Open a saved assessment", h["id"].tolist(), format_func=lambda i: f"#{i}")
 
@@ -909,7 +968,7 @@ elif page == TECH:
                      "Test ROC-AUC": round(meta["metrics"][best]["roc_auc"], 3) if best else None,
                      "Test accuracy": round(meta["metrics"][best]["accuracy"], 3) if best else None,
                      "Rows (train/test)": f"{meta['n_train']}/{meta['n_test']}" if meta else "—"})
-    st.dataframe(pd.DataFrame(rows), hide_index=True)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
     st.subheader(service.name)
     if not mode or bundle is None:
@@ -922,15 +981,15 @@ elif page == TECH:
                + (f" · decision threshold {bundle['threshold'] * 100:.1f}% (balanced on training data; the outcome is "
                   f"imbalanced, so 50% would classify almost everyone as positive)" if bundle.get("threshold") is not None else ""))
     st.dataframe(pd.DataFrame([{"model": k, **{m: round(v[m], 3) for m in ("roc_auc", "accuracy", "precision", "recall", "f1")},
-                                "train_s": v["train_seconds"]} for k, v in met.items()]), hide_index=True)
+                                "train_s": v["train_seconds"]} for k, v in met.items()]), hide_index=True, width="stretch")
     c1, c2 = st.columns(2)
-    c1.plotly_chart(charts.roc(met))
-    c2.plotly_chart(charts.confusion(met[bundle["model_name"]]["confusion_matrix"]))
+    c1.plotly_chart(charts.roc(met), width="stretch")
+    c2.plotly_chart(charts.confusion(met[bundle["model_name"]]["confusion_matrix"]), width="stretch")
     try:
         gi, bs = get_global_importance(mode, ss.model_version)
         c1, c2 = st.columns(2)
-        c1.plotly_chart(charts.global_importance(gi))
-        c2.plotly_chart(charts.beeswarm(bs))
+        c1.plotly_chart(charts.global_importance(gi), width="stretch")
+        c2.plotly_chart(charts.beeswarm(bs), width="stretch")
     except Exception as e:
         st.info(f"Global SHAP unavailable: {e}")
     with st.expander("Data cleaning report"):

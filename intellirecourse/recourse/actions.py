@@ -80,18 +80,27 @@ def compare(schema: Schema, original: dict, cf: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+_KEEP_ACRONYMS = {"CIBIL", "CMR", "GST", "EMI", "EMIs", "BMI", "UPI", "INR", "MSME", "OD", "CC"}
+
+
+def lower_label(label: str) -> str:
+    """Lowercase a feature label for mid-sentence prose while preserving financial acronyms."""
+    return " ".join(w if w.strip("()/,") in _KEEP_ACRONYMS else w.lower() for w in label.split())
+
+
 def checklist(schema: Schema, original: dict, cf: dict) -> list[dict]:
     items = []
     for name in changed_features(schema, original, cf):
         f = schema.get(name)
         o, c = original[name], cf[name]
+        lab = lower_label(f.label)
         if f.kind == "categorical":
-            action = f"Change {f.label.lower()} from {fmt_value(f, o)} to {fmt_value(f, c)}"
+            action = f"Change {lab} from {fmt_value(f, o)} to {fmt_value(f, c)}"
             months = None
         else:
             d = float(c) - float(o)
             verb = "Increase" if d > 0 else "Reduce"
-            action = f"{verb} {f.label.lower()} from {fmt_value(f, o)} to {fmt_value(f, c)}"
+            action = f"{verb} {lab} from {fmt_value(f, o)} to {fmt_value(f, c)}"
             months = TIME_HINTS[name](d) if name in TIME_HINTS else None
         items.append({"feature": name, "action": action, "tip": TIPS.get(name, ""),
                       "est_months": months, "done": False})

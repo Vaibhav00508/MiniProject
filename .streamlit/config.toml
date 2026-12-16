@@ -10,8 +10,8 @@ toolbarMode = "minimal"
 
 [theme]
 base = "light"
-primaryColor = "#1d4ed8"
-backgroundColor = "#f7f8fa"
-secondaryBackgroundColor = "#eef1f5"
-textColor = "#111827"
+primaryColor = "#1e3a8a"
+backgroundColor = "#f4f7fb"
+secondaryBackgroundColor = "#eaf0f9"
+textColor = "#0f172a"
 font = "sans serif"
