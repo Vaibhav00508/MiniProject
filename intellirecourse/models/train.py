@@ -43,11 +43,11 @@ def build_preprocessor(schema: Schema) -> ColumnTransformer:
 def candidate_models(seed: int) -> dict:
     models = {
         "logistic_regression": LogisticRegression(max_iter=2000, C=1.0),
-        "random_forest": RandomForestClassifier(n_estimators=300, min_samples_leaf=5, n_jobs=-1, random_state=seed),
+        "random_forest": RandomForestClassifier(n_estimators=300, min_samples_leaf=5, n_jobs=1, random_state=seed),
     }
     if HAS_XGB:
         models["xgboost"] = XGBClassifier(n_estimators=300, max_depth=4, learning_rate=0.05, subsample=0.9,
-                                          colsample_bytree=0.9, eval_metric="logloss", random_state=seed, n_jobs=4)
+                                          colsample_bytree=0.9, eval_metric="logloss", random_state=seed, n_jobs=2)
     else:
         models["hist_gradient_boosting"] = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=seed)
     return models
@@ -157,7 +157,7 @@ def train_limit_model(df: pd.DataFrame, schema: Schema, seed: int) -> dict:
     X, y = d[schema.names], d["approved_limit"]
     X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=seed)
     pipe = Pipeline([("pre", build_preprocessor(schema)),
-                     ("model", RandomForestRegressor(n_estimators=200, min_samples_leaf=5, n_jobs=-1, random_state=seed))])
+                     ("model", RandomForestRegressor(n_estimators=200, min_samples_leaf=5, n_jobs=1, random_state=seed))])
     pipe.fit(X_tr, y_tr)
     pred = pipe.predict(X_te)
     resid = np.abs(y_te - pred)

@@ -11,6 +11,17 @@ try:  # optional dependency
 except Exception:  # pragma: no cover
     pass
 
+try:  # sync Streamlit Cloud Secrets into os.environ when running inside Streamlit runtime
+    import streamlit as _st
+    import streamlit.runtime as _rt
+
+    if _rt.exists():
+        for _k, _v in _st.secrets.items():
+            if isinstance(_v, (str, int, float, bool)) and _k not in os.environ:
+                os.environ[_k] = str(_v)
+except Exception:  # pragma: no cover
+    pass
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.getenv("IR_DATA_DIR", ROOT / "data"))
 SAMPLE_DIR = DATA_DIR / "sample"
