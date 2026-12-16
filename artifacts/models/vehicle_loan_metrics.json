@@ -145,7 +145,7 @@
         ]
       },
       "threshold": 0.7859436296166188,
-      "train_seconds": 0.51
+      "train_seconds": 2.75
     },
     "random_forest": {
       "accuracy": 0.5180923795230948,
@@ -290,7 +290,7 @@
         ]
       },
       "threshold": 0.7950660449428617,
-      "train_seconds": 43.22
+      "train_seconds": 92.71
     },
     "xgboost": {
       "accuracy": 0.571869267967317,
@@ -435,7 +435,7 @@
         ]
       },
       "threshold": 0.7768877148628235,
-      "train_seconds": 3.84
+      "train_seconds": 7.05
     }
   },
   "is_synthetic": false,
@@ -461,7 +461,7 @@
   "n_train": 47976,
   "n_test": 11994,
   "approval_rate": 0.7823911955977989,
-  "trained_at": "2026-12-15 23:14:25",
+  "trained_at": "2026-12-16 13:36:32",
   "has_xgboost": true,
   "threshold": 0.7768877148628235,
   "limit_model_metrics": null

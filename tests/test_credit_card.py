@@ -42,7 +42,7 @@ def test_baseline_limit_transparent_and_monotone():
     assert hi["limit"] > lo["limit"]
     s = hi["steps"]
     assert s["raw"] == pytest.approx(s["annual_income"] * s["score_multiplier"] * s["dti_adjustment"] * s["utilization_adjustment"], rel=1e-3)
-    assert baseline_limit({**a, "annual_income": 0})["limit"] == 300
+    assert baseline_limit({**a, "annual_income": 0})["limit"] == 15000
 
 
 def test_estimate_limit_uses_model_when_available(bundles):
@@ -52,15 +52,15 @@ def test_estimate_limit_uses_model_when_available(bundles):
     with_model = estimate_limit(a, bundles["card"])
     assert with_model["model"] is not None
     assert with_model["model"]["low"] <= with_model["model"]["limit"] <= with_model["model"]["high"]
-    over = estimate_limit({**a, "requested_limit": 100000}, None)
+    over = estimate_limit({**a, "requested_limit": 800000}, None)
     assert over["status"] == "well above estimate" and over["gap"] > 0
 
 
 def test_catalog_eligibility_and_recommend(tmp_path):
     cat = load_catalog()
     assert {"secured_starter", "premium_rewards"} <= set(cat["id"])
-    weak = {**CARD.defaults(), "credit_score": 520, "annual_income": 15000, "credit_utilization": 0.8,
-            "credit_history_months": 3, "employment_type": "student"}
+    weak = {**CARD.defaults(), "credit_score": 520, "annual_income": 180000, "monthly_debt": 4000,
+            "credit_utilization": 0.8, "credit_history_months": 3, "employment_type": "student"}
     prem = cat[cat["id"] == "premium_rewards"].iloc[0].to_dict()
     assert len(check_eligibility(prem, weak)) >= 3
     recs = recommend(weak, ["build_credit"], cat, readiness=30)
@@ -92,7 +92,7 @@ def test_catalog_validation(tmp_path):
 
 def test_card_action_plan_targets_weaknesses():
     a = {**CARD.defaults(), "on_time_payment_rate": 0.9, "credit_utilization": 0.7, "recent_inquiries_6m": 4,
-         "requested_limit": 90000, "monthly_debt": 2500, "annual_income": 50000}
+         "requested_limit": 750000, "monthly_debt": 25000, "annual_income": 600000}
     areas = {i["area"] for i in card_action_plan(a, None, total_balance=7000, total_limit=10000)}
     assert {"Payment history", "Utilization", "Applications", "Requested limit", "Debt"} <= areas
     plan = card_action_plan(a, None, 7000, 10000)

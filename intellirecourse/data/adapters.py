@@ -2,20 +2,22 @@
 
 Currently supported (see data/real/ and README):
 
-* **Loan Approval Prediction dataset** (4,269 rows; columns such as ``cibil_score``,
-  ``income_annum``, ``loan_status``). Public copy used here:
-  https://github.com/cavinlobo/Loan-Approval-Prediction (originally published on Kaggle).
-  Amounts are in INR and are divided by ``INR_SCALE`` (≈ USD) so they fit the schema
-  ranges; ratios between amounts are unchanged. Columns the dataset does not have
-  (age, home ownership, monthly debt, late payments, inquiries, loan purpose) are left
-  out and filled with schema defaults by :func:`loader.clean`, so they carry no signal.
+* **Loan Approval Prediction dataset** (4,269 real Indian applications; ``cibil_score``,
+  ``income_annum``, ``loan_amount``, assets in native INR). Public copy:
+  https://github.com/cavinlobo/Loan-Approval-Prediction (originally Kaggle).
+* **Dream Housing Finance dataset** (614 Indian home-loan applications). Monthly
+  income (x10) and loan amount (x10,000) are scaled uniformly onto modern INR scales
+  (₹5L-₹1Cr) while keeping every income-to-loan ratio unchanged.
+* **LTFS Two-Wheeler Loan dataset** (60,000-row sample of L&T Financial Services
+  India loans in INR and bureau scores 300-900).
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-INR_SCALE = 100.0  # 1 "currency unit" in the app ≈ 100 INR (roughly 1 USD)
+INR_SCALE = 1.0  # native Indian Rupees (INR) across the whole application
+HOME_LOAN_INR_SCALE = 10.0  # scales historical Dream Housing Finance INR to modern ₹5L-₹1Cr scale
 
 LOAN_APPROVAL_COLUMNS = {"cibil_score", "income_annum", "loan_amount", "loan_term", "loan_status", "bank_asset_value"}
 
@@ -44,8 +46,7 @@ def convert_loan_approval_dataset(raw: pd.DataFrame) -> pd.DataFrame:
     out["annual_income"] = num("income_annum") / INR_SCALE
     out["loan_amount"] = num("loan_amount") / INR_SCALE
     out["loan_term_months"] = num("loan_term") * 12  # dataset term is in years
-    # CIBIL runs 300-900; rescale linearly onto the 300-850 range used by the schema.
-    out["credit_score"] = 300 + (num("cibil_score") - 300) * (550 / 600)
+    out["credit_score"] = num("cibil_score")
     out["savings"] = num("bank_asset_value").clip(lower=0) / INR_SCALE
     assets = [c for c in ("residential_assets_value", "commercial_assets_value", "luxury_assets_value") if c in df]
     out["collateral_value"] = sum(num(c).clip(lower=0) for c in assets) / INR_SCALE
@@ -86,8 +87,9 @@ def is_home_loan_dataset(df: pd.DataFrame) -> bool:
 def convert_home_loan_dataset(raw: pd.DataFrame) -> pd.DataFrame:
     """Dream Housing Finance 'Loan Prediction' dataset -> home_loan schema.
 
-    Gender and Married are dropped (protected attributes). LoanAmount is stored in thousands
-    in the source and converted to full amounts. Missing values are left as NaN for clean().
+    Gender and Married are dropped (protected attributes). LoanAmount (stored in thousands)
+    and household monthly incomes are scaled uniformly by ``HOME_LOAN_INR_SCALE`` (10x) onto
+    the modern Indian INR range (₹5L-₹1Cr), keeping income-to-loan ratios identical.
     """
     df = _norm_cols(raw)
     s = lambda c: df[c].astype("string").str.strip().str.lower()  # noqa: E731
@@ -96,57 +98,15 @@ def convert_home_loan_dataset(raw: pd.DataFrame) -> pd.DataFrame:
     out["dependents"] = pd.to_numeric(s("dependents").str.replace("+", "", regex=False), errors="coerce")
     out["education"] = s("education").map({"graduate": "graduate", "not graduate": "not_graduate"})
     out["employment_type"] = s("self_employed").map({"yes": "self_employed", "no": "salaried"})
-    out["applicant_income"] = num("applicantincome")
-    out["coapplicant_income"] = num("coapplicantincome")
+    out["applicant_income"] = num("applicantincome") * HOME_LOAN_INR_SCALE
+    out["coapplicant_income"] = num("coapplicantincome") * HOME_LOAN_INR_SCALE
     ch = num("credit_history")
     out["credit_history"] = ch.map({1.0: "meets_guidelines", 0.0: "does_not_meet"})
     out["property_area"] = s("property_area")
-    out["loan_amount"] = num("loanamount") * 1000
+    out["loan_amount"] = num("loanamount") * 1000 * HOME_LOAN_INR_SCALE
     out["loan_term_months"] = num("loan_amount_term")
     out["approved"] = s("loan_status").map({"y": 1, "n": 0})
     out["data_source"] = "dream_housing_finance_loan_prediction"
-    return out.reset_index(drop=True)
-
-
-SBA_COLUMNS = {"mis_status", "grappv", "term", "noemp", "naics", "urbanrural"}
-
-_NAICS = {"11": "agriculture", "21": "mining", "22": "utilities", "23": "construction", "31": "manufacturing",
-          "32": "manufacturing", "33": "manufacturing", "42": "wholesale_trade", "44": "retail_trade", "45": "retail_trade",
-          "48": "transportation", "49": "transportation", "51": "information", "52": "finance_insurance", "53": "real_estate",
-          "54": "professional_services", "55": "management", "56": "administrative_support", "61": "education",
-          "62": "health_care", "71": "arts_entertainment", "72": "accommodation_food", "81": "other_services",
-          "92": "public_administration"}
-
-
-def is_sba_dataset(df: pd.DataFrame) -> bool:
-    cols = {str(c).strip().lower().replace(" ", "_").lstrip("\ufeff") for c in df.columns}
-    return SBA_COLUMNS.issubset(cols)
-
-
-def convert_sba_dataset(raw: pd.DataFrame) -> pd.DataFrame:
-    """SBA 7(a) loan data -> business_loan schema.
-
-    Only fields known when the loan is requested are used. Outcome columns (ChgOffDate,
-    ChgOffPrinGr, BalanceGross, Default, daysterm, ...) and the SBA-guaranteed portion
-    (decided at approval) are excluded to avoid target leakage. Target: 1 = paid in full.
-    """
-    df = _norm_cols(raw)
-    df.columns = [c.lstrip("\ufeff") for c in df.columns]
-    s = lambda c: df[c].astype("string").str.strip().str.upper()  # noqa: E731
-    num = lambda c: pd.to_numeric(df[c], errors="coerce")  # noqa: E731
-    out = pd.DataFrame(index=df.index)
-    out["industry"] = df["naics"].astype(str).str[:2].map(_NAICS).fillna("unknown")
-    out["new_business"] = num("newexist").map({1.0: "existing", 2.0: "new"})
-    out["employees"] = num("noemp")
-    out["jobs_created"] = num("createjob")
-    out["jobs_retained"] = num("retainedjob")
-    out["urban_rural"] = num("urbanrural").map({1: "urban", 2: "rural", 0: "undefined"})
-    out["loan_amount"] = num("grappv")
-    out["loan_term_months"] = num("term")
-    out["revolving_credit"] = s("revlinecr").map({"Y": "yes", "N": "no", "0": "no"})
-    out["low_doc"] = s("lowdoc").map({"Y": "yes", "N": "no"})
-    out["approved"] = s("mis_status").map({"P I F": 1, "CHGOFF": 0})
-    out["data_source"] = "sba_7a_loans_california"
     return out.reset_index(drop=True)
 
 
@@ -196,49 +156,14 @@ def convert_ltfs_dataset(raw: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index(drop=True)
 
 
-PRUDENTIAL_COLUMNS = {"response", "ins_age", "bmi", "medical_history_4", "medical_history_23"}
-PRUDENTIAL_LOW_RISK = (7, 8)  # Response classes treated as the positive (eligible, low-risk) outcome
-
-
-def is_prudential_dataset(df: pd.DataFrame) -> bool:
-    return PRUDENTIAL_COLUMNS.issubset({str(c).strip().lower() for c in df.columns})
-
-
-def convert_prudential_dataset(raw: pd.DataFrame) -> pd.DataFrame:
-    """Prudential Life Insurance Assessment -> insurance schema. Values stay on the provider's 0-1 scales."""
-    df = raw.copy()
-    df.columns = [str(c).strip().lower() for c in df.columns]
-    num = lambda c: pd.to_numeric(df[c], errors="coerce")  # noqa: E731
-    code = lambda c: num(c).round().astype("Int64").astype("string")  # noqa: E731
-    kw = [c for c in df.columns if c.startswith("medical_keyword_")]
-    out = pd.DataFrame(index=df.index)
-    out["age_norm"] = num("ins_age")
-    out["height_norm"] = num("ht")
-    out["bmi_norm"] = num("bmi")
-    out["medical_keywords"] = df[kw].apply(pd.to_numeric, errors="coerce").sum(axis=1)
-    out["medical_keyword_3"] = num("medical_keyword_3").map({0: "no", 1: "yes"})
-    for q in (4, 13, 23, 39):
-        out[f"medical_history_{q}"] = code(f"medical_history_{q}")
-    out["family_history_4"] = num("family_hist_4")
-    out["employment_info_1"] = num("employment_info_1")
-    out["product_info_4"] = num("product_info_4")
-    out["approved"] = num("response").isin(PRUDENTIAL_LOW_RISK).astype(int)
-    out["data_source"] = "prudential_life_insurance_assessment"
-    return out.reset_index(drop=True)
-
-
 def adapt(df: pd.DataFrame, mode: str) -> tuple[pd.DataFrame, str | None]:
     """Return (frame, name of adapter used or None)."""
     if mode == "loan" and is_loan_approval_dataset(df):
-        return convert_loan_approval_dataset(df), "Loan Approval Prediction dataset (INR ÷ 100, CIBIL rescaled to 300-850)"
+        return convert_loan_approval_dataset(df), "Loan Approval Prediction dataset (INR, CIBIL 300-900)"
     if mode == "personal_loan" and is_loan_approval_dataset(df):
         return convert_loan_approval_to_personal(df), "Loan Approval Prediction dataset"
     if mode == "home_loan" and is_home_loan_dataset(df):
-        return convert_home_loan_dataset(df), "Dream Housing Finance home-loan dataset (gender and marital status excluded)"
-    if mode == "business_loan" and is_sba_dataset(df):
-        return convert_sba_dataset(df), "SBA 7(a) loan dataset (target: paid in full)"
+        return convert_home_loan_dataset(df), "Dream Housing Finance Indian home-loan dataset (scaled to modern INR)"
     if mode == "vehicle_loan" and is_ltfs_dataset(df):
         return convert_ltfs_dataset(df), "L&T two-wheeler loan dataset (target: no default on first EMI)"
-    if mode == "insurance" and is_prudential_dataset(df):
-        return convert_prudential_dataset(df), "Prudential Life Insurance Assessment (target: risk class 7-8)"
     return df, None

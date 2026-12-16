@@ -28,7 +28,7 @@ PRIORITIES = {
 
 def load_catalog(path: str | Path | None = None) -> pd.DataFrame:
     path = Path(path or config.CARD_CATALOG_PATH)
-    data = json.loads(Path(path).read_text())
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
     cards = data["cards"] if isinstance(data, dict) else data
     rows = []
     for c in cards:
@@ -79,8 +79,8 @@ def save_catalog(df: pd.DataFrame, path: str | Path | None = None) -> None:
     if not cleaned:
         raise ValueError("Catalog cannot be empty.")
     path.write_text(json.dumps(
-        {"_note": "Local, editable catalog of GENERIC credit card categories (not real bank products). Edit freely; criteria are illustrative.",
-         "cards": cleaned}, indent=2))
+        {"_note": "Indian credit-card catalog grounded in creditparakh/indian-credit-cards (annual fees, minimum salaried income, UPI support, and reward rates in INR); Bureau/DTI/utilization criteria are illustrative.",
+         "cards": cleaned}, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def check_eligibility(card: dict, a: dict) -> list[str]:
@@ -113,7 +113,7 @@ def recommend(a: dict, priorities: list[str] | None = None, catalog: pd.DataFram
         match = len(set(priorities) & set(c["tags"]))
         # Fit score 0-100: eligibility dominates, then priorities, then cost (fee + APR).
         fit = (60 if not unmet else max(0, 40 - 12 * len(unmet))) + 25 * (match / max(len(priorities), 1)) \
-            + 15 * (1 - min(c["annual_fee"], 500) / 500) * 0.5 + 15 * (1 - min(c["apr"], 0.35) / 0.35) * 0.5
+            + 15 * (1 - min(c["annual_fee"], 12500) / 12500) * 0.5 + 15 * (1 - min(c["apr"], 0.45) / 0.45) * 0.5
         if readiness is not None and readiness < 50 and "build_credit" in c["tags"]:
             fit += 10
         rows.append({"id": c["id"], "name": c["name"], "category": c["category"], "annual_fee": c["annual_fee"],

@@ -35,7 +35,7 @@ def card_action_plan(a: dict, bundle: dict | None = None, total_balance: float |
                      "action": "Lower monthly debt payments (pay off small balances first, avoid new instalment loans).",
                      "basis": f"Debt-to-income {dti * 100:.0f}% (healthy range is at or below 36%).",
                      "target": "DTI <= 36%"})
-    if dti is None or float(a["annual_income"]) < 15000:
+    if dti is None or float(a["annual_income"]) < 180000:
         plan.append({"priority": 2, "area": "Income",
                      "action": "Document stable, verifiable income (payslips, tax returns) or add eligible household income.",
                      "basis": "Income is low or missing.", "target": "Verifiable income"})

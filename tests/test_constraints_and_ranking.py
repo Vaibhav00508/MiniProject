@@ -35,7 +35,7 @@ def test_realistic_ranges():
     lo, hi = realistic_bounds(LOAN.get("annual_income"), a["annual_income"], a)
     assert lo == a["annual_income"] and hi == a["annual_income"] * 1.3
     lo, hi = realistic_bounds(LOAN.get("credit_score"), 800, a)
-    assert hi == 850  # clipped to schema max
+    assert hi == 900  # clipped to schema max
     res = check(LOAN, a, {**a, "annual_income": a["annual_income"] * 3})
     assert not res.feasible and res.repaired["annual_income"] == a["annual_income"] * 1.3
 
@@ -120,7 +120,7 @@ def test_before_after_chart_handles_zero_baseline():
     from intellirecourse.ui_charts import before_after
 
     a = {**LOAN.defaults(), "collateral_value": 0.0}
-    cf = {**a, "collateral_value": 20000.0}
+    cf = {**a, "collateral_value": 500000.0}
     cmp = compare(LOAN, a, cf)
     fig = before_after(cmp, a, cf, LOAN)
     assert len(fig.data) == 1

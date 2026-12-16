@@ -26,7 +26,7 @@ def test_clean_handles_missing_and_bad_values():
     df["approved"] = df["approved"].map({1: "Yes", 0: "No"})
     out, rep = clean(df.drop(columns=["collateral_value"]), schema)
     assert out["annual_income"].notna().all()
-    assert out["credit_score"].max() <= 850
+    assert out["credit_score"].max() <= 900
     assert set(out["education"]) <= set(schema.get("education").categories)
     assert "collateral_value" in rep.missing_columns
     assert rep.missing_filled["annual_income"] == 11
@@ -45,7 +45,7 @@ def test_clean_rejects_bad_dataset():
 def test_validate_applicant_reports_issues():
     schema = get_schema("card")
     X, issues = validate_applicant({"age": "abc", "credit_score": 9999, "employment_type": "astronaut"}, schema)
-    assert X.loc[0, "credit_score"] == 850
+    assert X.loc[0, "credit_score"] == 900
     assert X.loc[0, "employment_type"] == schema.get("employment_type").default
     assert len(issues) >= 3
 

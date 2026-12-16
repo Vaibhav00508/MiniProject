@@ -712,8 +712,8 @@ elif page == "Recourse Recommendations":
             for item in card_action_plan(applicant, bundle):
                 st.markdown(f"**{item['area']}**: {item['action']}  \n<span class='ir-note'>Basis: {item['basis']} · Target: {item['target']}</span>",
                             unsafe_allow_html=True)
-        with st.expander("Suitable card categories"):
-            st.caption("Generic categories from a local, editable catalog. Not offers.")
+        with st.expander("Suitable Indian credit cards"):
+            st.caption("Indian bank credit-card catalog (local, editable, powered by creditparakh/indian-credit-cards). Indicative criteria only, not live offers.")
             prios = st.multiselect("Your priorities", list(PRIORITIES), default=["cashback", "low_fee"], format_func=PRIORITIES.get)
             try:
                 catalog = load_catalog()

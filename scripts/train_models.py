@@ -26,7 +26,7 @@ def main():
     args = ap.parse_args()
     modes = trainable_modes() if args.mode == "all" else [args.mode]
     for m in modes:
-        if m in ("loan", "card") and not args.data:
+        if m in ("loan", "card", "business_loan", "insurance") and not args.data:
             ensure_sample(m)
         b = train_mode(m, data_path=args.data if args.mode != "all" else None)
         tag = "SYNTHETIC DEMO DATA" if b["is_synthetic"] else "real dataset"

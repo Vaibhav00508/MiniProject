@@ -1,13 +1,13 @@
 {
-  "_note": "Local, editable catalog of GENERIC credit card categories (not real bank products). Edit freely; criteria are illustrative.",
+  "_note": "Indian credit-card catalog grounded in creditparakh/indian-credit-cards (https://huggingface.co/datasets/creditparakh/indian-credit-cards): real Indian bank card names, annual fees (INR), published salaried income floors (annualized), UPI compatibility, and rewards. APR, CIBIL score, DTI, utilization, and history criteria are indicative estimates for local recourse planning.",
   "cards": [
     {
       "id": "secured_starter",
-      "name": "Secured Starter Card",
+      "name": "IDFC FIRST WOW! Credit Card (IDFC FIRST Bank)",
       "category": "build_credit",
       "annual_fee": 0,
-      "apr": 0.26,
-      "rewards": "None; reports to credit bureaus monthly",
+      "apr": 0.36,
+      "rewards": "Secured card against a ₹20,000+ FD with no income proof or credit history. Online, offline and international spends earn 0.5% back in reward points, utilities, insurance, railways and...",
       "security_deposit": true,
       "min_credit_score": 300,
       "min_income": 0,
@@ -23,26 +23,28 @@
       ],
       "tags": [
         "build_credit",
-        "low_fee"
+        "low_fee",
+        "low_interest"
       ]
     },
     {
-      "id": "student_card",
-      "name": "Student Card",
-      "category": "student",
+      "id": "kotak_811_dream_different",
+      "name": "Kotak811 Dream Different Credit Card (Kotak Mahindra Bank)",
+      "category": "build_credit",
       "annual_fee": 0,
-      "apr": 0.24,
-      "rewards": "1% cashback on groceries and transit",
-      "security_deposit": false,
-      "min_credit_score": 580,
+      "apr": 0.42,
+      "rewards": "2% cashback on most spends, including UPI payments made in the Kotak811 app, but only in billing cycles where you spend ₹15,000 or more. Cashback is capped at ₹500 a cycle (of which at... | RuPay UPI enabled",
+      "security_deposit": true,
+      "min_credit_score": 600,
       "min_income": 0,
-      "max_utilization": 0.7,
-      "max_dti": 0.45,
+      "max_utilization": 0.8,
+      "max_dti": 0.5,
       "min_history_months": 0,
       "employment": [
-        "student",
+        "salaried",
+        "self_employed",
         "contract",
-        "salaried"
+        "student"
       ],
       "tags": [
         "build_credit",
@@ -51,15 +53,62 @@
       ]
     },
     {
-      "id": "cashback_basic",
-      "name": "No-Fee Cashback Card",
+      "id": "sbi_card_unnati",
+      "name": "SBI Card Unnati",
+      "category": "build_credit",
+      "annual_fee": 499,
+      "apr": 0.42,
+      "rewards": "1 reward point per ₹100 spent (0.25% back at ₹0.25 a point); ₹500 cashback on ₹50,000 spend in a year. Fuel, cash, balance transfers and Flexipay earn nothing.",
+      "security_deposit": true,
+      "min_credit_score": 550,
+      "min_income": 0,
+      "max_utilization": 0.8,
+      "max_dti": 0.5,
+      "min_history_months": 0,
+      "employment": [
+        "salaried",
+        "self_employed",
+        "contract",
+        "student"
+      ],
+      "tags": [
+        "build_credit",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "axis_supermoney",
+      "name": "Axis Bank SUPERMONEY RuPay Credit Card",
       "category": "cashback",
       "annual_fee": 0,
-      "apr": 0.22,
-      "rewards": "1.5% flat cashback",
+      "apr": 0.43,
+      "rewards": "Lifetime-free RuPay card: 3% cashback on scan-and-pay UPI through the super.money app, limited each cycle to what you earn on your other spends (at least ₹100), and 1% on other UPI and... | RuPay UPI enabled",
       "security_deposit": false,
       "min_credit_score": 650,
-      "min_income": 20000,
+      "min_income": 180000,
+      "max_utilization": 0.5,
+      "max_dti": 0.45,
+      "min_history_months": 6,
+      "employment": [
+        "salaried",
+        "self_employed",
+        "contract"
+      ],
+      "tags": [
+        "cashback",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "hdfc_moneyback_plus",
+      "name": "HDFC Bank MoneyBack+ Credit Card",
+      "category": "cashback",
+      "annual_fee": 500,
+      "apr": 0.43,
+      "rewards": "CashPoints worth ₹0.20 each as statement credit: 20 per ₹200 (about 2% back) at Amazon, Flipkart, Swiggy, BigBasket and Reliance Smart stores, capped at 2,500 CashPoints (₹500) a month,...",
+      "security_deposit": false,
+      "min_credit_score": 680,
+      "min_income": 240000,
       "max_utilization": 0.5,
       "max_dti": 0.43,
       "min_history_months": 12,
@@ -70,45 +119,22 @@
       ],
       "tags": [
         "cashback",
-        "low_fee"
+        "rewards"
       ]
     },
     {
-      "id": "low_interest",
-      "name": "Low-Interest Card",
+      "id": "idfc_first_millennia",
+      "name": "IDFC FIRST Millennia Credit Card (IDFC FIRST Bank)",
       "category": "low_interest",
       "annual_fee": 0,
-      "apr": 0.14,
-      "rewards": "None; lower ongoing APR",
+      "apr": 0.36,
+      "rewards": "Dining, travel and birthday spends earn 1.25% back in reward points, most other spends 0.375%, utilities, insurance, railways and FASTag 0.125%; no points on fuel, EMI or cash, and none...",
       "security_deposit": false,
-      "min_credit_score": 690,
-      "min_income": 30000,
+      "min_credit_score": 700,
+      "min_income": 300000,
       "max_utilization": 0.4,
-      "max_dti": 0.36,
-      "min_history_months": 24,
-      "employment": [
-        "salaried",
-        "self_employed",
-        "contract"
-      ],
-      "tags": [
-        "low_interest",
-        "low_fee"
-      ]
-    },
-    {
-      "id": "balance_transfer",
-      "name": "Balance Transfer Card",
-      "category": "balance_transfer",
-      "annual_fee": 0,
-      "apr": 0.2,
-      "rewards": "0% intro APR on transfers for 15 months (3% transfer fee)",
-      "security_deposit": false,
-      "min_credit_score": 680,
-      "min_income": 30000,
-      "max_utilization": 0.6,
       "max_dti": 0.4,
-      "min_history_months": 24,
+      "min_history_months": 12,
       "employment": [
         "salaried",
         "self_employed",
@@ -116,21 +142,176 @@
       ],
       "tags": [
         "low_interest",
+        "low_fee",
+        "rewards",
         "debt_reduction"
       ]
     },
     {
-      "id": "travel_rewards",
-      "name": "Travel Rewards Card",
-      "category": "travel",
-      "annual_fee": 95,
-      "apr": 0.23,
-      "rewards": "2x points on travel and dining, no foreign transaction fee",
+      "id": "tata_neu_plus_hdfc",
+      "name": "Tata Neu Plus HDFC Bank Credit Card",
+      "category": "rewards",
+      "annual_fee": 499,
+      "apr": 0.43,
+      "rewards": "NeuCoins worth ₹1 each on Tata Neu: 2% back at Tata partner brands (Croma, BigBasket, Tata CLiQ, Westside, IHCL, Air India and others), 1% on other spends, up to 1% on RuPay UPI (500... | RuPay UPI enabled",
+      "security_deposit": false,
+      "min_credit_score": 700,
+      "min_income": 300000,
+      "max_utilization": 0.45,
+      "max_dti": 0.42,
+      "min_history_months": 12,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "rewards",
+        "cashback"
+      ]
+    },
+    {
+      "id": "airtel_axis",
+      "name": "Airtel Axis Bank Credit Card",
+      "category": "cashback",
+      "annual_fee": 500,
+      "apr": 0.43,
+      "rewards": "Cashback card for Airtel users: 25% back on Airtel mobile, broadband, Wi-Fi and DTH bills and 10% on other utility bills when you pay them in the Airtel Thanks app, and 1% on most other... | RuPay UPI enabled",
+      "security_deposit": false,
+      "min_credit_score": 700,
+      "min_income": 300000,
+      "max_utilization": 0.45,
+      "max_dti": 0.4,
+      "min_history_months": 12,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "cashback"
+      ]
+    },
+    {
+      "id": "amazon_pay_icici",
+      "name": "Amazon Pay ICICI Bank Credit Card",
+      "category": "cashback",
+      "annual_fee": 0,
+      "apr": 0.42,
+      "rewards": "Rewards paid as Amazon Pay balance with no cap: 5% on Amazon.in (including flights and hotels booked on Amazon) for Prime members, 3% without Prime; 2% on bills, recharges and gift cards...",
       "security_deposit": false,
       "min_credit_score": 720,
-      "min_income": 50000,
+      "min_income": 360000,
+      "max_utilization": 0.4,
+      "max_dti": 0.38,
+      "min_history_months": 12,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "cashback",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "hdfc_millennia",
+      "name": "HDFC Bank Millennia Credit Card",
+      "category": "cashback",
+      "annual_fee": 1000,
+      "apr": 0.43,
+      "rewards": "Cashback as CashPoints worth ₹1 each against your bill: 5% at 10 online merchants (Amazon, Flipkart, Myntra, Swiggy, Zomato, Uber, BookMyShow, Tata CLiQ, Cult.fit, Sony LIV) and 1% on...",
+      "security_deposit": false,
+      "min_credit_score": 720,
+      "min_income": 300000,
+      "max_utilization": 0.4,
+      "max_dti": 0.38,
+      "min_history_months": 18,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "cashback",
+        "rewards"
+      ]
+    },
+    {
+      "id": "cashback_sbi",
+      "name": "CASHBACK SBI Card",
+      "category": "cashback",
+      "annual_fee": 999,
+      "apr": 0.42,
+      "rewards": "Flat cashback card: 5% on online spends and 1% on offline spends, capped at ₹4,000 a statement cycle.",
+      "security_deposit": false,
+      "min_credit_score": 730,
+      "min_income": 360000,
       "max_utilization": 0.35,
       "max_dti": 0.36,
+      "min_history_months": 24,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "cashback"
+      ]
+    },
+    {
+      "id": "scapia_federal",
+      "name": "Scapia Federal Bank Credit Card (Visa + complimentary RuPay)",
+      "category": "travel",
+      "annual_fee": 0,
+      "apr": 0.43,
+      "rewards": "Visa earns 10 rewards per ₹100 (2% value as Scapia Coins for app travel); RuPay earns 5 per ₹100 on UPI and spends of ₹500+; zero forex markup; unlimited domestic lounge at ₹20,000... | RuPay UPI enabled",
+      "security_deposit": false,
+      "min_credit_score": 730,
+      "min_income": 480000,
+      "max_utilization": 0.35,
+      "max_dti": 0.36,
+      "min_history_months": 24,
+      "employment": [
+        "salaried",
+        "self_employed"
+      ],
+      "tags": [
+        "travel",
+        "rewards",
+        "low_fee"
+      ]
+    },
+    {
+      "id": "hsbc_live_plus",
+      "name": "HSBC Live+ Credit Card",
+      "category": "cashback",
+      "annual_fee": 999,
+      "apr": 0.42,
+      "rewards": "Cashback card: 10% back on dining, food delivery, groceries, shopping and utility bills, capped at ₹1,200 a month (reached at ₹12,000 of these spends), and 1.5% on most other spends with...",
+      "security_deposit": false,
+      "min_credit_score": 730,
+      "min_income": 600000,
+      "max_utilization": 0.35,
+      "max_dti": 0.36,
+      "min_history_months": 24,
+      "employment": [
+        "salaried"
+      ],
+      "tags": [
+        "cashback",
+        "rewards",
+        "debt_reduction"
+      ]
+    },
+    {
+      "id": "hdfc_regalia_gold",
+      "name": "HDFC Bank Regalia Gold Credit Card",
+      "category": "travel",
+      "annual_fee": 2500,
+      "apr": 0.43,
+      "rewards": "5 reward points per ₹200: about 1.25% back if you use the points for flights and hotels on HDFC SmartBuy (₹0.50 a point), or 0.375% as statement credit (₹0.15 a point). 5X points at...",
+      "security_deposit": false,
+      "min_credit_score": 750,
+      "min_income": 1800000,
+      "max_utilization": 0.3,
+      "max_dti": 0.32,
       "min_history_months": 36,
       "employment": [
         "salaried",
@@ -143,14 +324,14 @@
     },
     {
       "id": "premium_rewards",
-      "name": "Premium Rewards Card",
+      "name": "Axis Bank Magnus Credit Card",
       "category": "premium",
-      "annual_fee": 450,
-      "apr": 0.24,
-      "rewards": "3x points on travel, lounge access, travel credits",
+      "annual_fee": 12500,
+      "apr": 0.42,
+      "rewards": "12 EDGE Reward points per ₹200 on the first ₹1.5 lakh of spend each calendar month and 35 per ₹200 above that (up to your credit limit plus ₹1.5 lakh), plus 60 per ₹200 on the first ₹2...",
       "security_deposit": false,
       "min_credit_score": 760,
-      "min_income": 100000,
+      "min_income": 2400000,
       "max_utilization": 0.25,
       "max_dti": 0.3,
       "min_history_months": 60,

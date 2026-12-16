@@ -2,9 +2,10 @@ import pandas as pd
 import pytest
 
 from intellirecourse import services
-from intellirecourse.data.adapters import is_home_loan_dataset, is_ltfs_dataset, is_prudential_dataset, is_sba_dataset
+from intellirecourse.data.adapters import HOME_LOAN_INR_SCALE, is_home_loan_dataset, is_ltfs_dataset
 from intellirecourse.data.loader import clean
 from intellirecourse.data.schema import SCHEMAS, get_schema
+from intellirecourse.data.synthetic import generate
 from intellirecourse.recourse.constraints import realistic_bounds
 from intellirecourse.recourse.ranking import CRITERIA, RankWeights, rank
 from intellirecourse.reports.report import list_saved_reports, save_report
@@ -14,10 +15,13 @@ from intellirecourse.storage import db
 def test_six_services_and_honest_status():
     ids = [s.id for s in services.SERVICES]
     assert ids == ["personal_loan", "home_loan", "vehicle_loan", "business_loan", "credit_card", "insurance"]
-    assert services.status(services.get("credit_card")) == "demo"
-    for sid in ("personal_loan", "home_loan", "vehicle_loan", "business_loan", "insurance"):
+    for sid in ("personal_loan", "home_loan", "vehicle_loan"):
         s = services.get(sid)
-        assert s.data_kind == "real" and s.mode in SCHEMAS
+        assert s.data_kind == "real" and services.status(s) == "real" and s.mode in SCHEMAS
+        assert services.data_path(s.mode).exists()
+    for sid in ("business_loan", "credit_card", "insurance"):
+        s = services.get(sid)
+        assert s.data_kind == "synthetic" and services.status(s) == "demo" and s.mode in SCHEMAS
         assert services.data_path(s.mode).exists()
 
 
@@ -41,21 +45,24 @@ def test_home_loan_adapter():
     raw["Credit_History"] = raw["Credit_History"].astype(float)
     assert is_home_loan_dataset(raw)
     df, rep = clean(raw, get_schema("home_loan"))
-    assert df["loan_amount"].iloc[0] == 120000
+    assert df["loan_amount"].iloc[0] == 120000 * HOME_LOAN_INR_SCALE
+    assert df["applicant_income"].iloc[0] == 3000 * HOME_LOAN_INR_SCALE
     assert df["dependents"].max() == 3
     assert set(df["credit_history"]) == {"meets_guidelines", "does_not_meet"}
     assert set(df["approved"]) == {0, 1}
 
 
-def test_sba_adapter_excludes_outcome_columns():
-    raw = pd.DataFrame([{"NAICS": 445110 if i % 2 else 0, "NewExist": 1.0, "NoEmp": 4 + i, "CreateJob": 0, "RetainedJob": 2,
-                         "UrbanRural": 1, "GrAppv": 50000, "Term": 84, "RevLineCr": "T", "LowDoc": "N",
-                         "MIS_Status": "P I F" if i % 2 else "CHGOFF", "ChgOffPrinGr": 999, "Default": 1}
-                        for i in range(60)])
-    assert is_sba_dataset(raw)
-    df, _ = clean(raw, get_schema("business_loan"))
-    assert "ChgOffPrinGr" not in df and "default" not in df.columns.str.lower().tolist()[:-1]
-    assert set(df["industry"]) == {"retail_trade", "unknown"}
+def test_business_loan_india_msme_schema_and_data():
+    schema = get_schema("business_loan")
+    loan_feat = schema.get("loan_amount")
+    assert loan_feat.min == 300000 and loan_feat.max == 20000000
+    assert get_schema("loan").get("loan_amount").min == loan_feat.min
+    assert get_schema("loan").get("loan_amount").max == loan_feat.max
+    raw = generate("business_loan", n=300, seed=11)
+    df, rep = clean(raw, schema)
+    assert rep.is_synthetic
+    assert df["loan_amount"].between(300000, 20000000).all()
+    assert df["credit_score"].between(300, 900).all()
     assert set(df["approved"]) == {0, 1}
 
 
@@ -140,23 +147,16 @@ def test_vehicle_loan_adapter():
     assert "branch_id" not in df.columns and "ltv" not in df.columns
 
 
-def test_insurance_adapter():
-    rows = []
-    for i in range(96):
-        r = {"Id": i, "Ins_Age": i / 48, "Ht": 0.7, "Wt": 0.3, "BMI": 0.3 + i / 500, "Product_Info_4": 0.2, "Employment_Info_1": 0.05,
-             "Family_Hist_4": None, "Medical_History_4": 1 + i % 2, "Medical_History_13": 3, "Medical_History_23": 1 + 2 * (i % 2),
-             "Medical_History_39": 3, "InsuredInfo_6": 1, "Response": 1 + i % 8}
-        r.update({f"Medical_Keyword_{k}": int(k <= i % 3) for k in range(1, 49)})
-        rows.append(r)
-    raw = pd.DataFrame(rows)
-    assert is_prudential_dataset(raw)
-    df, _ = clean(raw, get_schema("insurance"))
-    assert df["approved"].mean() == pytest.approx(0.25)  # Response 7 and 8 of 1..8
-    assert df["medical_keywords"].max() == 2 and df["medical_keyword_3"].eq("no").all()
-    assert "insuredinfo_6" not in df.columns and "InsuredInfo_6" not in df.columns
-    assert set(df["medical_history_23"]) <= {"1", "2", "3"}
-    s = get_schema("insurance")
-    assert s.actionable == ["bmi_norm"]  # only BMI is suggested; medical answers are fixed
+def test_insurance_india_inr_schema_and_data():
+    schema = get_schema("insurance")
+    raw = generate("insurance", n=300, seed=22)
+    df, rep = clean(raw, schema)
+    assert rep.is_synthetic
+    assert df["sum_insured"].between(200000, 20000000).all()
+    assert set(df["approved"]) == {0, 1}
+    assert not schema.get("smoker").actionable
+    assert not schema.get("pre_existing_conditions").actionable
+    assert set(schema.actionable) == {"bmi", "annual_health_checkup", "annual_income", "sum_insured"}
 
 
 def test_vehicle_loan_uses_trained_balanced_threshold():

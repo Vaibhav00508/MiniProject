@@ -24,7 +24,7 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b")
 OLLAMA_TIMEOUT = float(os.getenv("OLLAMA_TIMEOUT", "60"))
 LLM_ENABLED = os.getenv("LLM_ENABLED", "true").lower() in {"1", "true", "yes"}
 
-CURRENCY = os.getenv("IR_CURRENCY", "$")
+CURRENCY = os.getenv("IR_CURRENCY", "₹")
 RANDOM_SEED = int(os.getenv("IR_RANDOM_SEED", "42"))
 APPROVAL_THRESHOLD = float(os.getenv("IR_APPROVAL_THRESHOLD", "0.5"))
 

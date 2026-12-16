@@ -22,7 +22,7 @@ def test_loan_approval_dataset_is_mapped_to_schema():
     assert is_loan_approval_dataset(raw)
     df, rep = clean(raw, get_schema("loan"))
     assert len(df) == 60 and set(df["approved"]) == {0, 1}
-    assert df["credit_score"].between(300, 850).all()
+    assert df["credit_score"].between(300, 900).all()
     assert df["loan_term_months"].iloc[0] == 120
     assert df["annual_income"].iloc[0] == 5_000_000 / INR_SCALE
     assert df["collateral_value"].iloc[0] == 3_000_000 / INR_SCALE  # negative asset clipped to 0

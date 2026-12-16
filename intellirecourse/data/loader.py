@@ -37,13 +37,22 @@ class DataValidationError(ValueError):
     pass
 
 
+_SAMPLE_FILES = {
+    "loan": "loan_applications.csv",
+    "card": "credit_card_applications.csv",
+    "business_loan": "business_loan_applications.csv",
+    "insurance": "insurance_applications.csv",
+}
+
+
 def sample_path(mode: str) -> Path:
-    return config.SAMPLE_DIR / ("loan_applications.csv" if mode == "loan" else "credit_card_applications.csv")
+    return config.SAMPLE_DIR / _SAMPLE_FILES.get(mode, f"{mode}_applications.csv")
 
 
 def ensure_sample(mode: str, n: int = 5000) -> Path:
     path = sample_path(mode)
     if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
         generate(mode, n).to_csv(path, index=False)
     return path
 
@@ -135,7 +144,7 @@ def load_dataset(mode: str, path: str | Path | None = None) -> tuple[pd.DataFram
         path = Path(path)
     else:
         from ..services import data_path
-        path = data_path(mode) if mode not in ("loan", "card") else ensure_sample(mode)
+        path = ensure_sample(mode) if mode in _SAMPLE_FILES else data_path(mode)
         if path is None:
             raise FileNotFoundError(f"No dataset configured for '{mode}'.")
     if not path.exists():

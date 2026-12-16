@@ -22,9 +22,10 @@ def _rel_down(rel: float):
 
 
 REALISTIC_RULES = {
-    "annual_income": _rel_up(0.30, 5000),          # up to +30% (or +5k) via raise / side income
-    "savings": _rel_up(0.60, 10000),               # save more over a year
-    "collateral_value": lambda cur, a: (cur, cur + max(0.5 * float(a.get("loan_amount", 0) or 0), 20000)),
+    "annual_income": _rel_up(0.30, 50000),         # up to +30% (or +₹50k) via raise / side income
+    "annual_turnover": _rel_up(0.30, 200000),      # MSME annual turnover growth (+30% or +₹2L)
+    "savings": _rel_up(0.60, 50000),               # save more over a year (+60% or +₹50k)
+    "collateral_value": lambda cur, a: (cur, cur + max(0.5 * float(a.get("loan_amount", 0) or 0), 200000)),
     # realistic ceiling for a 12-18 month effort; below 300 means "no bureau score", which cannot be planned into a score
     "credit_score": lambda cur, a: (cur, cur) if cur < 300 else (cur, cur + 120),
     "employment_years": lambda cur, a: (cur, cur + 2),
@@ -33,6 +34,7 @@ REALISTIC_RULES = {
     "monthly_debt": _rel_down(0.70),
     "loan_amount": _rel_down(0.60),
     "requested_limit": _rel_down(0.80),
+    "sum_insured": _rel_down(0.60),                # opt for a lower sum-insured slab
     "credit_utilization": lambda cur, a: (min(cur, max(0.05, cur - 0.6)), cur),  # keep some active use
     "credit_inquiries_6m": lambda cur, a: (0, cur),
     "recent_inquiries_6m": lambda cur, a: (0, cur),
@@ -40,14 +42,17 @@ REALISTIC_RULES = {
     "outstanding_balance": _rel_down(0.50),       # pay down up to half of outstanding loans
     "asset_cost": _rel_down(0.40),                # choose a cheaper vehicle / model
     "overdue_accounts": lambda cur, a: (0, cur),  # clear overdue loans
-    "applicant_income": _rel_up(0.30, 500),        # monthly income (home loan)
-    "coapplicant_income": lambda cur, a: (cur, cur + max(0.30 * cur, 1500)),  # add or grow co-applicant income
+    "applicant_income": _rel_up(0.30, 10000),      # monthly income in INR (home loan)
+    "coapplicant_income": lambda cur, a: (cur, cur + max(0.30 * cur, 15000)),  # add or grow co-applicant monthly income
 }
 
 # Categorical transitions that are realistic and not harmful to recommend.
 ALLOWED_CATEGORY_TARGETS = {
     "employment_type": {"salaried", "self_employed", "contract"},
     "credit_history": {"meets_guidelines"},  # can be repaired over time; never recommend making it worse
+    "gst_registered": {"yes"},
+    "udyam_registered": {"yes"},
+    "annual_health_checkup": {"yes"},
 }
 
 

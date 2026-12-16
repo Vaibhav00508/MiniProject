@@ -75,7 +75,7 @@ def readiness_score(a: dict) -> dict:
         ("payment_history", "Payment history", _clip01((on_time - 0.80) / 0.20 - 0.15 * delinq),
          f"{on_time * 100:.0f}% on time, {int(delinq)} delinquencies (2y)"),
         ("utilization", "Credit utilization", _clip01((0.90 - util) / 0.80), f"{util * 100:.0f}% of revolving limit used"),
-        ("credit_score", "Credit score", _clip01((cs - 300) / 550), f"score {cs:.0f}"),
+        ("credit_score", "CIBIL score", _clip01((cs - 300) / 600), f"score {cs:.0f}"),
         ("history_length", "Credit history length", _clip01(hist / 120), f"{hist:.0f} months"),
         ("debt_to_income", "Debt-to-income", 0.0 if dti is None else _clip01((0.60 - dti) / 0.40),
          "unknown (no income)" if dti is None else f"{dti * 100:.0f}% of monthly income"),
@@ -91,11 +91,11 @@ def readiness_score(a: dict) -> dict:
     return {"score": total, "grade": grade, "factors": pd.DataFrame(rows), "dti": dti}
 
 
-# Credit-score band -> share of annual income used as baseline limit (transparent rule of thumb).
-SCORE_BANDS = [(300, 0.02), (580, 0.05), (670, 0.12), (740, 0.20), (800, 0.28), (850, 0.32)]
+# CIBIL score band -> share of annual income used as baseline limit (transparent rule of thumb in INR).
+SCORE_BANDS = [(300, 0.03), (580, 0.08), (670, 0.16), (740, 0.25), (800, 0.35), (900, 0.42)]
 
 
-def baseline_limit(a: dict, min_limit: float = 300, max_limit: float = 100000) -> dict:
+def baseline_limit(a: dict, min_limit: float = 15000, max_limit: float = 800000) -> dict:
     """Transparent baseline credit limit.
 
     limit = income x score_multiplier x DTI_adjustment x utilization_adjustment, clipped.
@@ -127,9 +127,9 @@ def estimate_limit(a: dict, bundle: dict | None = None) -> dict:
             from ..data.schema import CARD_SCHEMA
 
             X = pd.DataFrame([{f: a[f] for f in CARD_SCHEMA.names}])
-            est = float(max(lm["pipeline"].predict(X)[0], 300))
+            est = float(min(max(lm["pipeline"].predict(X)[0], 15000), 800000))
             err = lm["metrics"]["abs_err_p80"]
-            out["model"] = {"limit": round(est, -2), "low": round(max(est - err, 300), -2), "high": round(est + err, -2),
+            out["model"] = {"limit": round(est, -2), "low": round(max(est - err, 15000), -2), "high": round(min(est + err, 800000), -2),
                             "mae": lm["metrics"]["mae"], "r2": lm["metrics"]["r2"],
                             "method": "regression model (trained on " + ("SYNTHETIC" if bundle.get("is_synthetic") else "supplied") + " data)"}
         except Exception as e:  # never break the page on the estimate

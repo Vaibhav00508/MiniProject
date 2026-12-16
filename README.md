@@ -1,28 +1,29 @@
 # IntelliRecourse
 
-AI-powered **financial eligibility and recourse platform** for six services (four operational). It predicts eligibility, explains the prediction with SHAP, generates diverse **feasible** counterfactuals with DiCE, ranks them into action plans, and uses a **local** LLM (Ollama) to explain the verified results in plain language.
+AI-powered **financial eligibility and recourse platform** for six India-focused financial services in Indian Rupees (`₹`). It predicts eligibility, explains the prediction with SHAP, generates diverse **feasible** counterfactuals with DiCE, ranks them into action plans, and uses a **local** LLM (Ollama) to explain the verified results in plain language.
 
-> **Educational tool.** Personal, home, vehicle and business loans and insurance use real public datasets; Credit Card uses a clearly labelled synthetic demo model. Predictions are model estimates, not lending or insurance decisions. All data stays on your machine. No external APIs are called.
+> **Educational tool.** Personal, home and vehicle loans use real public Indian datasets (with Home Loan historical amounts scaled uniformly to modern INR); Credit Card combines a synthetic INR demo model with a local catalog grounded in real Indian bank cards (`creditparakh/indian-credit-cards`), and Business Loan / Insurance use India-calibrated synthetic INR demo datasets. Predictions are model estimates, not lending or insurance decisions. All data stays on your machine.
 
-## Financial services
+## Financial services (India / INR `₹`)
 
-| Service | Status | Dataset | Target | Best model (test ROC-AUC / accuracy) |
+| Service | Status | Dataset | Limit / cover range (`₹`) | Best model (test ROC-AUC / accuracy) |
 |---|---|---|---|---|
-| Personal Loan | Real data | Loan Approval Prediction, 4,269 rows, INR (`data/real/loan_approval_dataset.csv`) | approved / rejected | XGBoost 0.999 / 0.991 |
-| Home Loan | Real data | Dream Housing Finance, 614 rows (`data/real/home_loan_dataset.csv`); gender and marital status excluded | Loan_Status Y/N | Logistic regression 0.856 / 0.870 |
-| Vehicle Loan | Real | L&T two-wheeler loans (LTFS FinHack), random 60,000-row sample of 233,154; target = no default on first EMI | XGBoost | ROC-AUC 0.629 (weak signal); balanced threshold 77.4% |
-| Business Loan | Real data | SBA 7(a) California subset, 2,102 loans (`data/real/sba_business_loans.csv`) | paid in full vs charged off | XGBoost 0.976 / 0.950 |
-| Credit Card | Demo (synthetic) | `data/sample/credit_card_applications.csv` | approved (synthetic) | Logistic regression 0.864 / 0.780 |
-| Insurance | Real | Prudential Life Insurance Assessment, 59,381 applications; target = underwriting risk class 7–8 | XGBoost | ROC-AUC 0.859, acc 0.773 |
+| Personal Loan | Real data | Indian Loan Approval Prediction, 4,269 rows (`data/real/loan_approval_dataset.csv`) | ₹1,00,000 – ₹15,00,000 | Random Forest 0.996 / 0.966 |
+| Home Loan | Real data | Dream Housing Finance India, 614 rows (`data/real/home_loan_dataset.csv`); gender & marital status excluded; scaled 10x to modern INR | ₹5,00,000 – ₹1,00,00,000 | Logistic regression 0.856 / 0.870 |
+| Vehicle Loan | Real data | L&T Financial Services India (LTFS FinHack), 60,000-row sample (`data/real/vehicle_loans_ltfs_sample.csv`) | ₹10,000 – ₹40,00,000 | XGBoost 0.629 / 0.572 (balanced threshold) |
+| Business Loan | Demo (synthetic) | India MSME INR demo (`data/sample/business_loan_applications.csv`; also shared ₹3L–₹2Cr range for legacy `loan` demo) | ₹3,00,000 – ₹2,00,00,000 | XGBoost 0.829 / 0.849 |
+| Credit Card | Demo + real catalog | Approval/limit demo (`data/sample/credit_card_applications.csv`) + 15 Indian bank cards (`data/card_catalog.json`, from `creditparakh/indian-credit-cards`) | ₹15,000 – ₹8,00,000 | Logistic regression 0.857 / 0.788 (limit R² 0.957) |
+| Insurance | Demo (synthetic) | India Health & Term Insurance INR underwriting demo (`data/sample/insurance_applications.csv`) | ₹2,00,000 – ₹2,00,00,000 cover | Logistic regression 0.813 / 0.755 |
 
 Each service has its own schema (`intellirecourse/data/schema.py`), adapter (`data/adapters.py`), model bundle (`artifacts/models/<mode>_bundle.joblib`), feasibility rules and default ranking weights (`intellirecourse/services.py`).
 
-Notes on the two newest services:
+Notes on service design:
 
-- **Vehicle Loan** predicts first-EMI repayment, not approval. Only about 22% of these loans defaulted, so a 50% cut-off would mark almost everyone positive. The model instead uses a balanced threshold (Youden's J) chosen on the training split and stored in the bundle (`decision_threshold()`). Bureau scores of 1–299 are "not scored" codes and are treated as no score; applicants without a score are never told to "raise" it. Branch, dealer, pincode and employee IDs are excluded.
-- **Insurance** uses Prudential's anonymised, normalised fields (0–1 scales and coded answers), so inputs are shown on the dataset's own scale. Classes 7–8 counting as "eligible" is a modelling choice; InsuredInfo_6, suspected to encode gender, is excluded. Only BMI is actionable, so many applicants have no recommendation, and the app says so.
-
-Notes: personal-loan approval depends almost entirely on the CIBIL score, which explains its very high scores. For business loans, loan term is the strongest predictor (long terms mostly mark real-estate-backed loans), so term is treated as fixed and never recommended; as a result few declined business applicants have a feasible plan.
+- **Personal Loan** constrains loan requests to ₹1 lakh – ₹15 lakhs on the Indian Loan Approval Prediction dataset (where CIBIL 300–900 drives most of the approval signal).
+- **Home Loan** scales Dream Housing Finance's historical monthly incomes (×10) and loan amounts (×10,000) uniformly to reflect ₹5 lakh – ₹1 crore Indian housing loans while keeping every income-to-loan ratio unchanged.
+- **Vehicle Loan** predicts first-EMI repayment (`1 - loan_default`) across ₹10,000 – ₹40 lakhs using a balanced training-split threshold (Youden's J). Bureau scores of 1–299 are treated as unscored (`0`). Branch, dealer, pincode and employee IDs are excluded.
+- **Business Loan** & **legacy `loan` demo** use India MSME/commercial INR underwriting rules covering ₹3 lakhs – ₹2 crores (`loan_term_months` is fixed in `business_loan` to keep policy tiers consistent).
+- **Insurance** models Indian health and term-life standard-rate eligibility in INR (BMI, preventive check-ups, annual income and sum insured are actionable; chronic/medical history and tobacco status remain fixed).
 
 ## Ranking weights
 
@@ -123,9 +124,9 @@ automatically (`intellirecourse/data/adapters.py`) and maps them to the loan sch
 | `no_of_dependents` | `dependents` |
 | `education` (Graduate / Not Graduate) | `education` (bachelor / high_school) |
 | `self_employed` (Yes / No) | `employment_type` (self_employed / salaried) |
-| `income_annum`, `loan_amount` (INR) | `annual_income`, `loan_amount` (INR ÷ 100 ≈ USD) |
+| `income_annum`, `loan_amount` (INR) | `annual_income`, `loan_amount` (native INR `₹`) |
 | `loan_term` (years) | `loan_term_months` (× 12) |
-| `cibil_score` (300–900) | `credit_score` (rescaled to 300–850) |
+| `cibil_score` (300–900) | `credit_score` (native CIBIL 300–900) |
 | `bank_asset_value` | `savings` |
 | residential + commercial + luxury assets | `collateral_value` |
 | `loan_status` | `approved` |
@@ -163,7 +164,7 @@ intellirecourse/
   data/schema.py               feature metadata: ranges, mutability, direction, cost
   data/synthetic.py            synthetic demo data generators (clearly labeled)
   data/loader.py               loading, validation, cleaning, applicant validation
-  data/adapters.py             maps the public datasets (loan approval, home loan, SBA) to the schemas
+  data/adapters.py             maps public Indian datasets (loan approval, home loan, LTFS) to schemas
   services.py                  the six services: dataset, status, default ranking weights
   models/train.py              training, evaluation, model selection, persistence
   models/predict.py            model loading (auto-train fallback) and prediction
